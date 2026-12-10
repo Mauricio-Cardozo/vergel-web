@@ -9,13 +9,16 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@prisma/client": "7.10.1",
     "@sanity/image-url": "^2.1.1",
     "lucide-react": "^0.577.0",
+    "mercadopago": "^3.7.0",
     "next": "16.1.6",
     "next-sanity": "^13.3.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "sanity": "^6.18.0"
+    "sanity": "^6.18.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -25,6 +28,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "prisma": "7.10.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
