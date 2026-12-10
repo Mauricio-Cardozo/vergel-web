@@ -21,6 +21,7 @@ export async function getProductsFromSanity(): Promise<Product[]> {
     isOffer
   }`;
 
+  if (!client) return [];
   const rawProducts = await client.fetch(query);
 
   // Mapeamos los datos para convertir las imágenes de Sanity a URLs web legibles
