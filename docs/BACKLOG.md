@@ -46,7 +46,7 @@ Copiamos lo que nos funcionó en el Jira de PAIPPA:
 | E7 | Panel /admin | @mauricio | Por hacer |
 | E8 | Calidad: seguridad, accesibilidad, rendimiento y pruebas | @ambos | Por hacer |
 | E9 | Despliegue, documentación y entrega | @ambos | Por hacer |
-| — | Fuera de alcance de la web: sistema de gestión y ARCA | a definir | — |
+| — | Integración con POSBerry (VER-41) | @gusty | Por hacer |
 
 ---
 
@@ -66,6 +66,7 @@ Objetivo: tener las respuestas que cambian el diseño antes de escribir lógica 
 - [ ] WhatsApp de pedidos, zona de envío y costo, y umbral de envío gratis.
 - [ ] Logo (la nutria) en vector o en alta resolución, y fotos de productos con el estilo del mural.
 - [ ] Cuenta de Mercado Pago a nombre del comercio (para producción).
+- [ ] Dominio: lo paga la dietética; definir nombre y quién lo registra.
 
 ### VER-3 · Acuerdo por escrito (Tarea) — @ambos — Por hacer
 - [ ] Alcance por etapa, precio, mantenimiento mensual y quién paga hosting y dominio.
@@ -194,7 +195,7 @@ Basada en el Instagram @vergel.almacen.
 
 ## E5 · Datos, stock y capa del sistema de gestión
 
-Decisión pendiente (ver al final): ¿sistema de gestión externo o API propia como dice el plan? La capa de abajo sirve para los dos casos.
+El sistema de gestión es POSBerry (ver al final). La capa de abajo aísla a la web de cómo termine siendo la integración.
 
 ### VER-22 · Modelos de Prisma (Tarea) — @mauricio — Por hacer
 - [ ] `Order`, `OrderItem`, `StockCache`, `ProcessedWebhook` y `SyncLog`.
@@ -317,19 +318,39 @@ Decisión pendiente (ver al final): ¿sistema de gestión externo o API propia c
 
 ---
 
+## Sistema de gestión: POSBerry
+
+Confirmado por Gusty (10/12/2026): la dietética usa **POSBerry** y lo sigue usando. Ellos pagan POSBerry y el dominio.
+
+- **Facturación con ARCA: fuera de nuestro alcance.** POSBerry ya emite las facturas (A, B y notas de crédito) con ARCA. No hay que dar de alta puntos de venta ni certificados: la sección de ARCA del plan en PDF queda descartada.
+- **No construimos sistema de gestión ni caja propios.** POSBerry es la fuente de verdad de precios, stock y ventas del local. La capa `lib/erp` de la web se conecta a POSBerry (hoy es una capa falsa con la misma interfaz).
+- **Sanity:** el plan gratis alcanza para el volumen de la dietética (a confirmar los límites vigentes).
+
+### VER-41 · Averiguar cómo se integra POSBerry (Tarea) — @gusty — Por hacer
+No encontramos documentación pública de una API de POSBerry. Hay que preguntarle a su soporte:
+- [ ] ¿Tiene API (REST o similar) para leer productos, precios y stock por SKU o código de barras?
+- [ ] ¿Se puede registrar una venta o un pedido desde afuera, para que descuente stock y salga la factura?
+- [ ] ¿Avisa cambios de stock (webhooks) o hay que consultar cada tanto?
+- [ ] Si no hay API: ¿exporta e importa por CSV o Excel? ¿Cada cuánto?
+- [ ] Su plan "Full" trae "Tienda en línea": ¿qué hace, cuánto cuesta y por qué no nos sirve (o sí)?
+
+**Listo cuando:** sabemos cuál de estos caminos usamos para sincronizar stock y para que la venta web quede facturada en POSBerry.
+
+| Camino | Stock web | Venta web en POSBerry | Factura |
+|---|---|---|---|
+| API completa | En línea | Automática por API | La emite POSBerry |
+| Solo lectura (API o exportación) | Cada X minutos | Carga manual del pedido en POSBerry desde el /admin | La emite POSBerry al cargarla |
+| Sin integración | Carga manual | Manual | Manual |
+
 ## Fuera de alcance de la web (para después)
 
-Según el plan, son la parte más grande y falta decidir quién las arma:
-
-- **Sistema de gestión y caja:** catálogo, stock por movimientos, ventas de mostrador, actualización masiva de precios, roles e importación desde Excel.
-- **Facturación con ARCA:** WSAA + WSFEv1, Factura B a consumidor final y A a responsable inscripto, notas de crédito y la condición frente al IVA del receptor desde el primer día. Validar con el contador.
-- **Mejoras:** reportes, QR o Point en el mostrador, cupones y clientes frecuentes.
+- **Mejoras:** reportes, cupones y clientes frecuentes (lo que POSBerry no cubra).
 
 ## Decisiones pendientes
 
 | Tema | Opciones | Quién decide |
 |---|---|---|
-| Fuente del stock | Sistema de gestión externo (con `StockCache`) o API propia (una sola base, como dice el plan) | Los dos, después de E0 |
+| Integración con POSBerry | API, exportación periódica o carga manual (ver VER-41) | Respuesta del soporte de POSBerry |
 | Venta a granel | Si la hay, las cantidades van en `Decimal` | Respuesta de la dietética |
 | Login del /admin | Token simple o usuarios con roles | @mauricio |
 | Sábados | Horario a confirmar | Dietética |
