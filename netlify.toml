@@ -5,3 +5,9 @@
 
 [build.environment]
   NODE_VERSION = "24"
+
+# Adaptador de Next.js (OpenNext). Se declara a mano porque en las subidas
+# por API Netlify no lo agrega solo y publica el sitio como estático (todo 404).
+# No se fija versión: Netlify instala la última en cada build.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
