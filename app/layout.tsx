@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Lexend, Patrick_Hand } from "next/font/google";
+import localFont from "next/font/local";
 import CartDrawer from "@/components/cart/CartDrawer";
 import { CartProvider } from "@/components/cart/CartProvider";
 import SiteFooter from "@/components/site/SiteFooter";
@@ -10,16 +10,17 @@ import { publicEnv } from "@/lib/env/public";
 import "./globals.css";
 
 // Cuerpo: Lexend, sans pensada para leer fácil (y con ceros sin tachar para los precios).
-// Títulos: letra hecha a mano.
-const body = Lexend({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
+// Títulos: letra hecha a mano. Las fuentes están en el repo (licencia OFL) para que
+// el build no dependa de bajarlas de Google en cada compilación.
+const body = localFont({
+  src: "./fonts/lexend-latin-variable.woff2",
+  weight: "100 900",
   variable: "--font-body",
   display: "swap",
 });
 
-const hand = Patrick_Hand({
-  subsets: ["latin"],
+const hand = localFont({
+  src: "./fonts/patrick-hand-latin.woff2",
   weight: "400",
   variable: "--font-hand-family",
   display: "swap",
