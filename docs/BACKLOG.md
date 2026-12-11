@@ -38,10 +38,10 @@ Copiamos lo que nos funcionó en el Jira de PAIPPA:
 |---|---|---|---|
 | E0 | Relevamiento y acuerdo con la dietética | @gusty | Por hacer |
 | E1 | Entorno, repo y servicios (Paso 0) | @mauricio | En curso |
-| E2 | Revisión y correcciones del sitio actual (Paso 1) | @mauricio | Por hacer |
-| E3 | Identidad visual de Vergel | @mauricio | Por hacer |
-| E4 | Contenido en Sanity | @ambos | Por hacer |
-| E5 | Datos, stock y capa del sistema de gestión | @mauricio | Por hacer |
+| E2 | Revisión y correcciones del sitio actual (Paso 1) | @mauricio | Listo |
+| E3 | Identidad visual de Vergel | @mauricio | En curso |
+| E4 | Contenido en Sanity | @ambos | En curso |
+| E5 | Datos, stock y capa del sistema de gestión | @mauricio | En curso |
 | E6 | Carrito y pago con Mercado Pago | @mauricio | Por hacer |
 | E7 | Panel /admin | @mauricio | Por hacer |
 | E8 | Calidad: seguridad, accesibilidad, rendimiento y pruebas | @ambos | Por hacer |
@@ -103,43 +103,43 @@ Objetivo: tener las respuestas que cambian el diseño antes de escribir lógica 
 
 ## E2 · Revisión y correcciones del sitio actual (Paso 1)
 
-### VER-8 · Informe de revisión (Tarea) — @mauricio — Por hacer
-- [ ] Estructura, maquetación, dependencias y deuda técnica, sin tocar código.
+### VER-8 · Informe de revisión (Tarea) — @mauricio — Listo
+- [x] Estructura, maquetación, dependencias y deuda técnica, sin tocar código (`docs/REVISION.md`).
 - [ ] Plan por etapas aprobado por los dos.
 
-### VER-9 · Catálogo renderizado en el servidor (Historia) — @mauricio — Por hacer
+### VER-9 · Catálogo renderizado en el servidor (Historia) — @mauricio — Listo
 > Como cliente quiero que el catálogo cargue rápido y aparezca en Google, para encontrar los productos de Vergel.
 
-- [ ] `app/page.tsx` pasa a componente de servidor con fetch y revalidación.
-- [ ] Sacar el fallback a `data/products.json` en producción (queda solo como semilla de desarrollo).
-- [ ] Unificar `lib/site-config.ts` y `lib/sanity/client.ts` (hoy son el mismo archivo duplicado).
-- [ ] `next.config.ts`: `remotePatterns` solo para `cdn.sanity.io`.
+- [x] `app/page.tsx` pasa a componente de servidor con fetch y revalidación.
+- [x] Sacar el fallback a `data/products.json` en producción (queda solo como semilla de desarrollo).
+- [x] Unificar `lib/site-config.ts` y `lib/sanity/client.ts` (hoy son el mismo archivo duplicado).
+- [x] `next.config.ts`: `remotePatterns` solo para `cdn.sanity.io`.
 
 **Listo cuando:** el HTML inicial ya trae los productos y no hay pedidos a Sanity desde el navegador.
 
-### VER-10 · Página de producto (Historia) — @mauricio — Por hacer
+### VER-10 · Página de producto (Historia) — @mauricio — Listo
 > Como cliente quiero abrir un producto en su propia página, para ver los detalles y compartir el enlace.
 
-- [ ] `/producto/[slug]` con `generateMetadata` (título, descripción, imagen para redes).
-- [ ] Datos estructurados `Product` (JSON-LD) con precio y disponibilidad.
-- [ ] El modal actual pasa a ser un acceso rápido o se reemplaza por la página.
+- [x] `/producto/[slug]` con `generateMetadata` (título, descripción, imagen para redes).
+- [x] Datos estructurados `Product` (JSON-LD) con precio y disponibilidad.
+- [x] El modal actual pasa a ser un acceso rápido o se reemplaza por la página.
 
-### VER-11 · SEO base (Tarea) — @mauricio — Por hacer
-- [ ] `app/sitemap.ts` con productos y categorías.
-- [ ] `app/robots.ts` (bloquear `/admin`, `/studio` y `/api`).
-- [ ] Metadata del sitio y favicon con la nutria.
+### VER-11 · SEO base (Tarea) — @mauricio — Listo
+- [x] `app/sitemap.ts` con productos y categorías.
+- [x] `app/robots.ts` (bloquear `/admin`, `/studio` y `/api`).
+- [x] Metadata del sitio y favicon con la nutria.
 
-### VER-12 · Carrito que solo guarda SKU y cantidad (Historia) — @mauricio — Por hacer
+### VER-12 · Carrito que solo guarda SKU y cantidad (Historia) — @mauricio — Listo
 > Como cliente quiero que mi carrito se mantenga al volver, con los precios al día.
 
-- [ ] `localStorage` guarda solo `{ sku, cantidad }`.
-- [ ] Al cargar, precios y stock se recalculan desde el servidor; si algo cambió, se avisa.
-- [ ] Validar con zod lo que se lee de `localStorage` (puede venir corrupto).
+- [x] `localStorage` guarda solo `{ sku, cantidad }`.
+- [x] Al cargar, precios y stock se recalculan desde el servidor; si algo cambió, se avisa.
+- [x] Validar con zod lo que se lee de `localStorage` (puede venir corrupto).
 
-### VER-13 · Limpieza de tipos y accesibilidad (Tarea) — @mauricio — Por hacer
-- [ ] Sacar todos los `any`.
-- [ ] Botones y zonas táctiles de 44 px como mínimo; textos de 13 px como mínimo.
-- [ ] Foco visible, `alt` en imágenes y etiquetas en los formularios.
+### VER-13 · Limpieza de tipos y accesibilidad (Tarea) — @mauricio — Listo
+- [x] Sacar todos los `any`.
+- [x] Botones y zonas táctiles de 44 px como mínimo; textos de 13 px como mínimo.
+- [x] Foco visible, `alt` en imágenes y etiquetas en los formularios.
 
 ---
 
@@ -147,41 +147,41 @@ Objetivo: tener las respuestas que cambian el diseño antes de escribir lógica 
 
 Basada en el Instagram @vergel.almacen.
 
-### VER-14 · Sistema de diseño (Tarea) — @mauricio — Por hacer
-- [ ] Paleta: fondo papel kraft claro, tinta negra, blanco para tarjetas, acentos mostaza y oliva. Reemplaza el verde esmeralda.
-- [ ] Tipografías: manuscrita legible para títulos y sans simple para el cuerpo (Google Fonts con `next/font`).
-- [ ] Contraste AA verificado en todas las combinaciones de texto y fondo.
-- [ ] Tokens en Tailwind (colores, tipografías, radios, sombras).
+### VER-14 · Sistema de diseño (Tarea) — @mauricio — Listo
+- [x] Paleta: fondo papel kraft claro, tinta negra, blanco para tarjetas, acentos mostaza y oliva. Reemplaza el verde esmeralda.
+- [x] Tipografías: manuscrita legible para títulos y sans simple para el cuerpo (Google Fonts con `next/font`).
+- [x] Contraste AA verificado en todas las combinaciones de texto y fondo.
+- [x] Tokens en Tailwind (colores, tipografías, radios, sombras).
 
-### VER-15 · La nutria en todo el sitio (Historia) — @mauricio — Por hacer
+### VER-15 · La nutria en todo el sitio (Historia) — @mauricio — Listo
 > Como cliente quiero reconocer a Vergel en cada pantalla.
 
-- [ ] Hero con la nutria y el tono de barrio ("Hola, vecindario", "Fresco, natural y local").
-- [ ] Estados vacíos con la nutria: carrito vacío y búsqueda sin resultados.
-- [ ] Página 404 propia.
+- [x] Hero con la nutria y el tono de barrio ("Hola, vecindario", "Fresco, natural y local").
+- [x] Estados vacíos con la nutria: carrito vacío y búsqueda sin resultados.
+- [x] Página 404 propia.
 
-### VER-16 · Tarjetas de producto para las fotos del mural (Tarea) — @mauricio — Por hacer
-- [ ] Proporción cuadrada o 4:5 sin recortes raros (`object-fit` y punto focal de Sanity).
+### VER-16 · Tarjetas de producto para las fotos del mural (Tarea) — @mauricio — En curso
+- [x] Proporción cuadrada o 4:5 sin recortes raros (`object-fit` y punto focal de Sanity).
 - [ ] Revisión de todos los textos en voseo rioplatense.
 
 ---
 
 ## E4 · Contenido en Sanity
 
-### VER-17 · Esquema de producto con SKU (Tarea) — @mauricio — Por hacer
-- [ ] `sku` único y obligatorio: es la llave con el sistema de gestión.
-- [ ] Sacar precio y stock del esquema (vienen del sistema de gestión).
-- [ ] Fotos con `hotspot`, descripción, etiquetas y categoría por referencia.
+### VER-17 · Esquema de producto con SKU (Tarea) — @mauricio — Listo
+- [x] `sku` único y obligatorio: es la llave con el sistema de gestión.
+- [x] Sacar precio y stock del esquema (vienen del sistema de gestión).
+- [x] Fotos con `hotspot`, descripción, etiquetas y categoría por referencia.
 
-### VER-18 · Categorías como tipo propio (Tarea) — @mauricio — Por hacer
-- [ ] Documento `category` con nombre, slug y orden.
-- [ ] Sacar "Todos" y "OFERTAS" como categorías: "Todos" es la falta de filtro y las ofertas son una etiqueta o un banner.
+### VER-18 · Categorías como tipo propio (Tarea) — @mauricio — Listo
+- [x] Documento `category` con nombre, slug y orden.
+- [x] Sacar "Todos" y "OFERTAS" como categorías: "Todos" es la falta de filtro y las ofertas son una etiqueta o un banner.
 
-### VER-19 · Configuración del sitio (Historia) — @mauricio — Por hacer
+### VER-19 · Configuración del sitio (Historia) — @mauricio — Listo
 > Como dueño de Vergel quiero cambiar horario, WhatsApp, envío y banners sin pedirle nada a los programadores.
 
-- [ ] Documento único `siteSettings`: horario, dirección (Córdoba 1350, Corrientes), WhatsApp, zona y costo de envío, umbral de envío gratis y banners.
-- [ ] Nada de esto queda escrito a mano en el código.
+- [x] Documento único `siteSettings`: horario, dirección (Córdoba 1350, Corrientes), WhatsApp, zona y costo de envío, umbral de envío gratis y banners.
+- [x] Nada de esto queda escrito a mano en el código.
 
 ### VER-20 · Revalidación al publicar (Tarea) — @mauricio — Por hacer
 - [ ] `/api/revalidate` con firma de Sanity (`SANITY_REVALIDATE_SECRET`), validada con zod y con límite de pedidos.
@@ -197,22 +197,22 @@ Basada en el Instagram @vergel.almacen.
 
 El sistema de gestión se cambia (ver al final). La capa de abajo aísla a la web: cuando se elija, solo se escribe su conector.
 
-### VER-22 · Modelos de Prisma (Tarea) — @mauricio — Por hacer
-- [ ] `Order`, `OrderItem`, `StockCache`, `ProcessedWebhook` y `SyncLog`.
-- [ ] Cantidades en `Decimal` si confirman venta a granel (gramos o kilos).
-- [ ] Índices en lo que se consulta seguido (estado del pedido, SKU, id de pago).
-- [ ] Datos personales mínimos en `Order` (Ley 25.326).
+### VER-22 · Modelos de Prisma (Tarea) — @mauricio — En curso
+- [x] `Order`, `OrderItem`, `StockCache`, `ProcessedWebhook` y `SyncLog`.
+- [x] Cantidades en `Decimal` si confirman venta a granel (gramos o kilos).
+- [x] Índices en lo que se consulta seguido (estado del pedido, SKU, id de pago).
+- [x] Datos personales mínimos en `Order` (Ley 25.326).
 
-### VER-23 · Capa falsa del sistema de gestión (Tarea) — @mauricio — Por hacer
-- [ ] Interfaz `getProducts()`, `getStock(sku)`, `reserveStock()` y `commitSale()`.
-- [ ] Implementación falsa en memoria o en la base, y la real después sin tocar el resto.
+### VER-23 · Capa falsa del sistema de gestión (Tarea) — @mauricio — En curso
+- [x] Interfaz `getProducts()`, `getStock(sku)`, `reserveStock()` y `commitSale()`.
+- [x] Implementación falsa en memoria o en la base, y la real después sin tocar el resto.
 - [ ] Simular fallas y demoras para probar los estados "a confirmar".
 
-### VER-24 · Stock que no rompe la página (Historia) — @mauricio — Por hacer
+### VER-24 · Stock que no rompe la página (Historia) — @mauricio — Listo
 > Como cliente quiero ver si hay stock aunque el sistema del local esté caído.
 
-- [ ] Si la API de stock falla, mostrar el último stock en caché marcado como "a confirmar".
-- [ ] La página nunca devuelve error por culpa del stock.
+- [x] Si la API de stock falla, mostrar el último stock en caché marcado como "a confirmar".
+- [x] La página nunca devuelve error por culpa del stock.
 
 ### VER-25 · Sin sobreventa (Tarea) — @mauricio — Por hacer
 - [ ] Reserva al crear el pedido, con vencimiento de 15 a 30 minutos.
