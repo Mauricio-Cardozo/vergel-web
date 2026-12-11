@@ -1,79 +1,175 @@
 @import "tailwindcss";
 
+/*
+ * Identidad de Vergel (@vergel.almacen): papel kraft, tinta negra, tarjetas
+ * blancas y acentos mostaza y oliva. Los pares de texto y fondo cumplen
+ * contraste AA (4.5:1 o más).
+ */
 @theme {
-  --font-sans: var(--font-inter), var(--font-poppins), sans-serif;
+  --color-kraft: #f1e6d3;
+  --color-kraft-dark: #e4d4b8;
+  --color-ink: #1d1a16;
+  --color-ink-soft: #4e463b; /* texto secundario: 7.5:1 sobre kraft */
+  --color-paper: #ffffff;
+  --color-mustard: #e0a526; /* solo con texto en tinta: 7.9:1 */
+  --color-mustard-soft: #f6dfa4;
+  --color-olive: #556126; /* botones con texto blanco: 6.7:1 */
+  --color-olive-dark: #414b1c;
+  --color-olive-soft: #dfe3c4;
+  --color-alert: #9c2f1c; /* 7.4:1 sobre blanco */
+  --color-alert-soft: #f7dcd4;
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-hand-family), var(--font-body), cursive;
+
+  --radius-card: 1rem;
+  --shadow-sticker: 3px 3px 0 0 var(--color-ink);
 }
 
-/* Estilos base nativos en v4 */
-html {
-  scroll-behavior: smooth;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  body {
+    background-color: var(--color-kraft);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-hand);
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+  }
+
+  ::selection {
+    background-color: var(--color-mustard-soft);
+    color: var(--color-ink);
+  }
 }
 
-body {
-  background-color: var(--color-vergel-cream);
-  color: var(--color-vergel-charcoal);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-::selection {
-  background-color: var(--color-vergel-sage-light);
-  color: var(--color-vergel-charcoal);
-}
-
-/* Componentes usando @utility en v4 */
+/* Botón principal: oliva con texto blanco, 44 px de alto como mínimo. */
 @utility btn-primary {
-  background-color: var(--color-vergel-olive);
-  color: var(--color-white);
-  padding: 0.625rem 1.5rem;
-  border-radius: var(--radius-vergel);
-  font-weight: 500;
-  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-  transition-duration: 200ms;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink);
+  background-color: var(--color-olive);
+  color: var(--color-paper);
+  font-weight: 700;
+  box-shadow: var(--shadow-sticker);
+  transition:
+    transform 150ms,
+    box-shadow 150ms,
+    background-color 150ms;
 
   &:hover {
-    background-color: var(--color-vergel-olive-dark);
+    background-color: var(--color-olive-dark);
   }
-  &:focus {
-    outline: 2px solid transparent;
-    outline-offset: 2px;
-    --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
-    --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--color-vergel-olive);
-    box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+  &:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 0 var(--color-ink);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    background-color: var(--color-ink-soft);
+    box-shadow: none;
   }
 }
 
+/* Botón secundario: blanco con borde de tinta. */
 @utility btn-secondary {
-  background-color: var(--color-vergel-sand);
-  color: var(--color-vergel-charcoal);
-  padding: 0.625rem 1.5rem;
-  border-radius: var(--radius-vergel);
-  font-weight: 500;
-  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-  transition-duration: 200ms;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 700;
+  transition: background-color 150ms;
 
   &:hover {
-    background-color: var(--color-vergel-warm-light);
-  }
-  &:focus {
-    outline: 2px solid transparent;
-    outline-offset: 2px;
-    --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
-    --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--color-vergel-warm);
-    box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+    background-color: var(--color-mustard-soft);
   }
 }
 
-@utility card-product {
-  background-color: var(--color-white);
-  border-radius: var(--radius-vergel);
-  box-shadow: var(--shadow-sm);
-  border: 1px solid rgba(var(--color-vergel-sand), 0.5);
-  transition-all: all 200ms;
+/* Botón cuadrado de ícono: 44 × 44. */
+@utility btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  transition: background-color 150ms;
 
   &:hover {
-    box-shadow: var(--shadow-md);
-    border-color: var(--color-vergel-sage);
+    background-color: var(--color-mustard-soft);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+}
+
+/* Tarjeta blanca con borde de línea, como los dibujos del mural. */
+@utility card {
+  background-color: var(--color-paper);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-card);
+}
+
+@utility field {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--color-ink);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+
+  &::placeholder {
+    color: var(--color-ink-soft);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--color-alert);
+    background-color: var(--color-alert-soft);
   }
 }
