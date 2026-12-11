@@ -46,7 +46,7 @@ Copiamos lo que nos funcionó en el Jira de PAIPPA:
 | E7 | Panel /admin | @mauricio | Por hacer |
 | E8 | Calidad: seguridad, accesibilidad, rendimiento y pruebas | @ambos | Por hacer |
 | E9 | Despliegue, documentación y entrega | @ambos | Por hacer |
-| — | Integración con POSBerry (VER-41) | @gusty | Por hacer |
+| — | Migración de sistema de gestión (VER-41 a VER-43) | @ambos | En curso |
 
 ---
 
@@ -195,7 +195,7 @@ Basada en el Instagram @vergel.almacen.
 
 ## E5 · Datos, stock y capa del sistema de gestión
 
-El sistema de gestión es POSBerry (ver al final). La capa de abajo aísla a la web de cómo termine siendo la integración.
+El sistema de gestión se cambia (ver al final). La capa de abajo aísla a la web: cuando se elija, solo se escribe su conector.
 
 ### VER-22 · Modelos de Prisma (Tarea) — @mauricio — Por hacer
 - [ ] `Order`, `OrderItem`, `StockCache`, `ProcessedWebhook` y `SyncLog`.
@@ -318,29 +318,38 @@ El sistema de gestión es POSBerry (ver al final). La capa de abajo aísla a la 
 
 ---
 
-## Sistema de gestión: POSBerry
+## Sistema de gestión: migrar de POSBerry
 
-Confirmado por Gusty (10/12/2026): la dietética usa **POSBerry** y lo sigue usando. Ellos pagan POSBerry y el dominio.
+Actualizado: POSBerry no tiene API pública y no dio acceso ni a los dueños ni a Gusty. Sin API no hay forma confiable de conectar el stock del local con la web, así que **se migra a otro sistema de gestión**, como propuso Gusty. La facturación con ARCA la sigue haciendo el sistema de gestión (el nuevo), nunca la web.
 
-- **Facturación con ARCA: fuera de nuestro alcance.** POSBerry ya emite las facturas (A, B y notas de crédito) con ARCA. No hay que dar de alta puntos de venta ni certificados: la sección de ARCA del plan en PDF queda descartada.
-- **No construimos sistema de gestión ni caja propios.** POSBerry es la fuente de verdad de precios, stock y ventas del local. La capa `lib/erp` de la web se conecta a POSBerry (hoy es una capa falsa con la misma interfaz).
-- **Sanity:** el plan gratis alcanza para el volumen de la dietética (a confirmar los límites vigentes).
+### Requisitos del sistema nuevo
+- API pública documentada para leer y modificar productos, precios y stock.
+- Webhooks, o al menos consultas frecuentes sin límites que molesten.
+- Facturación ARCA con Factura A y B (Vergel es responsable inscripto) y notas de crédito.
+- Caja de mostrador con lector de código de barras.
+- Importación masiva desde planilla.
 
-### VER-41 · Averiguar cómo se integra POSBerry (Tarea) — @gusty — Por hacer
-No encontramos documentación pública de una API de POSBerry. Hay que preguntarle a su soporte:
-- [ ] ¿Tiene API (REST o similar) para leer productos, precios y stock por SKU o código de barras?
-- [ ] ¿Se puede registrar una venta o un pedido desde afuera, para que descuente stock y salga la factura?
-- [ ] ¿Avisa cambios de stock (webhooks) o hay que consultar cada tanto?
-- [ ] Si no hay API: ¿exporta e importa por CSV o Excel? ¿Cada cuánto?
-- [ ] Su plan "Full" trae "Tienda en línea": ¿qué hace, cuánto cuesta y por qué no nos sirve (o sí)?
+### VER-41 · Elegir el sistema nuevo (Tarea) — @ambos — En curso
+| Candidato | API | Facturación ARCA | Caja y código de barras | Precio orientativo | Pendiente de confirmar |
+|---|---|---|---|---|---|
+| Dux Software | Documentada (developers.duxsoftware.com.ar), solo planes PRO y FULL; crear factura descuenta stock | A, B y C, automática por venta | Sí (sistema comercial) | Desde $36.000 + IVA/mes (plan base, sin API) | Precio de PRO, webhooks, importación |
+| Contabilium | Documentada (Postman), plan Full en adelante; sincroniza productos, precios y stock | Sí | A confirmar | A confirmar | Caja con lector, webhooks, precio |
+| SpomBridge | Figura en su ficha, sin documentación pública | Sí (WSFEv1, certificado guiado) | A confirmar | A confirmar | Todo lo de la API |
+| Odoo | Completa (JSON-RPC) | Sí con la localización argentina | Sí (módulo Punto de venta) | Licencia según plan | Configuración y costo de implementación |
+| bcnsoft | Sin información | A confirmar | A confirmar | A confirmar | Todo |
 
-**Listo cuando:** sabemos cuál de estos caminos usamos para sincronizar stock y para que la venta web quede facturada en POSBerry.
+- [ ] Pedir demo y precio con API a los dos mejores candidatos.
+- [ ] Confirmar webhooks o el límite de consultas.
+- [ ] Confirmar que se puede crear una venta desde afuera y que el sistema la factura.
+- [ ] Fecha realista para pasar la facturación: el sistema nuevo necesita su propio punto de venta en ARCA y su certificado.
 
-| Camino | Stock web | Venta web en POSBerry | Factura |
-|---|---|---|---|
-| API completa | En línea | Automática por API | La emite POSBerry |
-| Solo lectura (API o exportación) | Cada X minutos | Carga manual del pedido en POSBerry desde el /admin | La emite POSBerry al cargarla |
-| Sin integración | Carga manual | Manual | Manual |
+### VER-42 · Exportar el catálogo de POSBerry (Tarea) — @gusty — Por hacer
+- [ ] ¿POSBerry deja exportar productos a Excel o CSV? Si deja, la carga inicial arranca de esa lista y el relevamiento la corrige.
+
+### VER-43 · Transición sin cortar la facturación (Tarea) — @ambos — Por hacer
+- [ ] Seguir facturando con POSBerry hasta que el sistema nuevo emita su primera factura real con CAE.
+- [ ] Inventario físico el día del cambio y carga de stock inicial.
+- [ ] Capacitación de caja en el sistema nuevo.
 
 ## Fuera de alcance de la web (para después)
 
@@ -350,7 +359,7 @@ No encontramos documentación pública de una API de POSBerry. Hay que preguntar
 
 | Tema | Opciones | Quién decide |
 |---|---|---|
-| Integración con POSBerry | API, exportación periódica o carga manual (ver VER-41) | Respuesta del soporte de POSBerry |
+| Sistema de gestión nuevo | Dux, Contabilium, SpomBridge, Odoo, bcnsoft (ver VER-41) | Los dos, con la dietética |
 | Venta a granel | Si la hay, las cantidades van en `Decimal` | Respuesta de la dietética |
 | Login del /admin | Token simple o usuarios con roles | @mauricio |
 | Sábados | Horario a confirmar | Dietética |
