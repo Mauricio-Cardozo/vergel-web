@@ -1,54 +1,61 @@
-import type { Metadata } from "next";
-import { Inter, Poppins } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Lexend, Patrick_Hand } from "next/font/google";
+import CartDrawer from "@/components/cart/CartDrawer";
+import { CartProvider } from "@/components/cart/CartProvider";
+import SiteFooter from "@/components/site/SiteFooter";
+import SiteHeader from "@/components/site/SiteHeader";
+import { getSiteSettings } from "@/lib/catalog";
+import { publicEnv } from "@/lib/env/public";
 import "./globals.css";
 
-const inter = Inter({
+// Cuerpo: Lexend, sans pensada para leer fácil (y con ceros sin tachar para los precios).
+// Títulos: letra hecha a mano.
+const body = Lexend({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-inter",
+  weight: ["400", "600", "700"],
+  variable: "--font-body",
   display: "swap",
 });
 
-const poppins = Poppins({
+const hand = Patrick_Hand({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-poppins",
+  weight: "400",
+  variable: "--font-hand-family",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Vergel · Almacén de Barrio | Productos Saludables en Corrientes",
+  metadataBase: new URL(publicEnv.siteUrl),
+  title: {
+    default: "Vergel · Almacén de barrio en Corrientes",
+    template: "%s · Vergel",
+  },
   description:
-    "Vergel es tu almacén de barrio en Corrientes Capital. Productos saludables, frescos y locales: frutos secos, especias, té, sin gluten y más. Envíos a todo el país.",
-  keywords: [
-    "dietética Corrientes",
-    "almacén saludable",
-    "productos naturales Corrientes",
-    "frutos secos",
-    "sin gluten",
-    "envíos Argentina",
-  ],
+    "Almacén de barrio en Corrientes Capital: productos naturales, sin TACC, frutos secos, infusiones y más. Fresco, natural y local.",
   openGraph: {
-    title: "Vergel · Almacén de Barrio",
-    description:
-      "Productos saludables, frescos y locales en Corrientes Capital.",
-    url: "https://vergel.com.ar",
     siteName: "Vergel",
     locale: "es_AR",
     type: "website",
   },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  themeColor: "#f1e6d3",
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const settings = await getSiteSettings();
   return (
-    <html lang="es-AR" className={`${inter.variable} ${poppins.variable}`}>
-      <body className="min-h-screen flex flex-col">
-        {children}
-        {/* Limpito: Ya no hay widgets flotantes acá abajo */}
+    <html lang="es-AR" className={`${body.variable} ${hand.variable}`}>
+      <body className="flex min-h-dvh flex-col">
+        <CartProvider>
+          <SiteHeader />
+          <main id="contenido" className="flex-1">
+            {children}
+          </main>
+          <SiteFooter settings={settings} />
+          <CartDrawer settings={settings} />
+        </CartProvider>
       </body>
     </html>
   );

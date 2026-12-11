@@ -1,0 +1,194 @@
+[
+  {
+    "sku": "VG-001",
+    "name": "Leche de Almendras Biba",
+    "price": 2200,
+    "listPrice": null,
+    "stock": 12,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-002",
+    "name": "Leche de Avena Biba",
+    "price": 2100,
+    "listPrice": null,
+    "stock": 8,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-003",
+    "name": "Jugo Ades Individual (Varios Sabores)",
+    "price": 950,
+    "listPrice": null,
+    "stock": 0,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-004",
+    "name": "Powerade Mountain Blast",
+    "price": 1400,
+    "listPrice": null,
+    "stock": 25,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-005",
+    "name": "Powerade Frutas Tropicales",
+    "price": 1400,
+    "listPrice": null,
+    "stock": 3,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-006",
+    "name": "Té de Kombucha Orgánico",
+    "price": 1850,
+    "listPrice": null,
+    "stock": 40,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-007",
+    "name": "Agua de Kéfir Natural",
+    "price": 1750,
+    "listPrice": null,
+    "stock": 15,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-008",
+    "name": "Pepas Rústicas La Francia",
+    "price": 1650,
+    "listPrice": null,
+    "stock": 2,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-009",
+    "name": "Barra Proteica BNB B3ST (Varios Sabores)",
+    "price": 1950,
+    "listPrice": null,
+    "stock": 9,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-010",
+    "name": "Barra Proteica Íntegra",
+    "price": 1800,
+    "listPrice": null,
+    "stock": 30,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-011",
+    "name": "Puff Protein Sin Gluten Entrenuts",
+    "price": 1550,
+    "listPrice": null,
+    "stock": 0,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-012",
+    "name": "Barra Proteica Prota",
+    "price": 1750,
+    "listPrice": null,
+    "stock": 18,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-013",
+    "name": "Yogurt Quimya Vainilla Caramel",
+    "price": 2100,
+    "listPrice": null,
+    "stock": 6,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-014",
+    "name": "Yogurt Quimya Chocó Twist",
+    "price": 2100,
+    "listPrice": null,
+    "stock": 22,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-015",
+    "name": "Barra Chocolate 10g Proteína Íntegra - Doble Chocolate",
+    "price": 1900,
+    "listPrice": null,
+    "stock": 11,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-016",
+    "name": "Barra Chocolate 10g Proteína Íntegra - Coco y DDL",
+    "price": 1900,
+    "listPrice": null,
+    "stock": 4,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-017",
+    "name": "Barra Chocolate 10g Proteína Íntegra - Pasta de Maní",
+    "price": 1900,
+    "listPrice": null,
+    "stock": 35,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-018",
+    "name": "Barra Chocolate 10g Proteína Íntegra - Avellanas",
+    "price": 1900,
+    "listPrice": null,
+    "stock": 7,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-019",
+    "name": "Barra Chocolate 10g Proteína Íntegra - Banana y DDL",
+    "price": 1900,
+    "listPrice": null,
+    "stock": 14,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-020",
+    "name": "Jugos Detox Pindó",
+    "price": 1600,
+    "listPrice": null,
+    "stock": 1,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-021",
+    "name": "Pasta de Maní Nina's",
+    "price": 2400,
+    "listPrice": 2800,
+    "stock": 20,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-022",
+    "name": "Barrita Crudda Panut Caramel",
+    "price": 1450,
+    "listPrice": null,
+    "stock": 10,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-023",
+    "name": "Barrita Crudda Arándanos y Nuez",
+    "price": 1450,
+    "listPrice": null,
+    "stock": 5,
+    "unit": "unidad"
+  },
+  {
+    "sku": "VG-024",
+    "name": "Yerba Bambino Mates",
+    "price": 2300,
+    "listPrice": null,
+    "stock": 16,
+    "unit": "unidad"
+  }
+]

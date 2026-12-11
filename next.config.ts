@@ -1,16 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   images: {
-    // Permitir imágenes locales de /public/images/
-    // y dominios externos si en el futuro usás un CMS
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**",
-      },
-    ],
-    // Formatos modernos para mejor rendimiento
+    // Solo el CDN de Sanity: un comodín convertiría el optimizador en un proxy abierto.
+    remotePatterns: [{ protocol: "https", hostname: "cdn.sanity.io", pathname: "/images/**" }],
     formats: ["image/avif", "image/webp"],
   },
 };

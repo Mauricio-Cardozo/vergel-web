@@ -1,0 +1,22 @@
+{
+  "businessName": "Vergel",
+  "address": "Córdoba 1350",
+  "addressReference": "entre Belgrano y Mariano Moreno",
+  "city": "Corrientes Capital",
+  "whatsapp": "5493794010765",
+  "email": null,
+  "instagram": "vergel.almacen",
+  "openingHours": [
+    { "days": "Lunes a viernes", "hours": "9:30 a 14:00 y 17:30 a 20:30", "note": null },
+    { "days": "Sábados", "hours": "A confirmar", "note": "a confirmar" }
+  ],
+  "shippingZone": "Corrientes Capital",
+  "shippingCost": null,
+  "freeShippingThreshold": 15000,
+  "heroTitle": "Hola, vecindario",
+  "heroSubtitle": "Fresco, natural y local. Tu almacén de barrio en Corrientes, ahora también en la web.",
+  "banners": [
+    { "title": "Envíos en Corrientes Capital", "text": "Te lo llevamos a tu casa o lo pasás a buscar por el local." },
+    { "title": "Envío gratis", "text": "En compras desde $15.000." }
+  ]
+}

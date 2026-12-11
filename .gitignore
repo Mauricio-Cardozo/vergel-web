@@ -42,3 +42,6 @@ yarn-error.log*
 next-env.d.ts
 # next-agents-md
 .next-docs/
+
+# cliente generado de prisma
+/lib/generated/
