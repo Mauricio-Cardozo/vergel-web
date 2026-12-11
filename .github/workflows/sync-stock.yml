@@ -1,0 +1,29 @@
+name: Sincronizar stock
+
+# Pide a la web que traiga precio y stock del sistema de gestión.
+# Necesita los secretos SITE_URL e INTERNAL_API_TOKEN en el repo; si no
+# están, el paso se saltea sin fallar.
+on:
+  schedule:
+    - cron: "*/15 11-23 * * 1-6" # cada 15 min, de 8 a 20:59 hora de Argentina, lunes a sábado
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Llamar a /api/internal/sync-stock
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          TOKEN: ${{ secrets.INTERNAL_API_TOKEN }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$TOKEN" ]; then
+            echo "Faltan SITE_URL o INTERNAL_API_TOKEN: no se sincroniza."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $TOKEN" \
+            "$SITE_URL/api/internal/sync-stock"
