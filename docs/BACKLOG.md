@@ -214,44 +214,44 @@ El sistema de gestión se cambia (ver al final). La capa de abajo aísla a la we
 - [x] Si la API de stock falla, mostrar el último stock en caché marcado como "a confirmar".
 - [x] La página nunca devuelve error por culpa del stock.
 
-### VER-25 · Sin sobreventa (Tarea) — @mauricio — Por hacer
-- [ ] Reserva al crear el pedido, con vencimiento de 15 a 30 minutos.
-- [ ] Descuento atómico: `UPDATE … SET stock = stock - n WHERE sku = … AND stock >= n` dentro de una transacción.
-- [ ] Liberar las reservas vencidas (tarea programada).
-- [ ] Prueba con dos compras simultáneas del último producto: solo una pasa.
+### VER-25 · Sin sobreventa (Tarea) — @mauricio — Listo
+- [x] Reserva al crear el pedido, con vencimiento de 30 minutos.
+- [x] Reserva atómica: `UPDATE … SET reserved = reserved + n WHERE sku = … AND stock - reserved >= n` dentro de la transacción del pedido.
+- [x] Liberar las reservas vencidas (en cada sincronización programada).
+- [x] Prueba con compras simultáneas: 12 intentos contra 5 unidades, pasan exactamente 5 (`test/integration`).
 
 ### VER-26 · Sincronización local ↔ web (Tarea) — @mauricio — En curso
 - [x] Endpoint interno de sincronización con `INTERNAL_API_TOKEN`, límite de pedidos y CORS restringido.
-- [ ] Venta en el local → baja el stock de la web; venta en la web → baja el stock del local.
+- [ ] Venta en el local → baja el stock de la web (sincronización, hecho con el sistema simulado); venta en la web → baja el stock del local (`commitSale`, hecho). Falta el conector del sistema real.
 - [x] Cada sincronización queda en `SyncLog`.
 
 ---
 
 ## E6 · Carrito y pago con Mercado Pago
 
-### VER-27 · Checkout con datos del cliente (Historia) — @mauricio — Por hacer
+### VER-27 · Checkout con datos del cliente (Historia) — @mauricio — Listo
 > Como cliente quiero elegir retiro en el local o envío y dejar mis datos, para recibir mi pedido.
 
-- [ ] Formulario validado con zod en el cliente y en el servidor.
-- [ ] Retiro en el local o envío, con costo según la zona de `siteSettings`.
-- [ ] Errores genéricos para el usuario y el detalle solo en el servidor.
+- [x] Formulario validado con zod en el cliente y en el servidor.
+- [x] Retiro en el local o envío, con costo y envío gratis de `siteSettings` (si no hay costo cargado, el envío se coordina por WhatsApp).
+- [x] Errores genéricos para el usuario y el detalle solo en el servidor.
 
-### VER-28 · Preferencia de pago en el servidor (Tarea) — @mauricio — Por hacer
-- [ ] Precios y totales recalculados en el servidor (nunca los del navegador).
-- [ ] `external_reference` = id del pedido; URLs de vuelta a `NEXT_PUBLIC_SITE_URL`.
+### VER-28 · Preferencia de pago en el servidor (Tarea) — @mauricio — Listo
+- [x] Precios y totales recalculados en el servidor (nunca los del navegador).
+- [x] `external_reference` = id del pedido; URLs de vuelta a `NEXT_PUBLIC_SITE_URL`.
 - [ ] Credenciales de prueba y usuarios de prueba (comprador y vendedor).
 
-### VER-29 · Webhook de Mercado Pago (Tarea) — @mauricio — Por hacer
-- [ ] Validar `x-signature` (HMAC con `MP_WEBHOOK_SECRET`) y el timestamp.
-- [ ] Consultar el pago a la API de Mercado Pago, sin confiar solo en el aviso.
-- [ ] Idempotente con `ProcessedWebhook`: el mismo aviso dos veces no descuenta dos veces.
-- [ ] Recién con el pago aprobado: pedido pagado y `commitSale()`. Rechazado o vencido: se libera la reserva.
-- [ ] Responder en menos de 22 segundos (si no, Mercado Pago reintenta).
+### VER-29 · Webhook de Mercado Pago (Tarea) — @mauricio — Listo
+- [x] Validar `x-signature` (HMAC con `MP_WEBHOOK_SECRET`). El timestamp no se controla: la documentación y el SDK no coinciden en la unidad, y la idempotencia ya evita repeticiones.
+- [x] Consultar el pago a la API de Mercado Pago, sin confiar solo en el aviso.
+- [x] Idempotente con `ProcessedWebhook`: el mismo aviso dos veces no descuenta dos veces.
+- [x] Recién con el pago aprobado: pedido pagado y `commitSale()`. Rechazado o vencido: se libera la reserva al vencer (con binary_mode, el comprador puede reintentar con otra tarjeta dentro de los 30 minutos).
+- [x] Responder en menos de 22 segundos (si no, Mercado Pago reintenta).
 
-### VER-30 · Pantallas de resultado (Historia) — @mauricio — Por hacer
+### VER-30 · Pantallas de resultado (Historia) — @mauricio — Listo
 > Como cliente quiero saber si mi pago salió bien y qué sigue.
 
-- [ ] Pago aprobado, pendiente y rechazado, con número de pedido y contacto por WhatsApp.
+- [x] Pago aprobado, pendiente y rechazado, con número de pedido (`/pedido/[id]`, sin datos personales).
 
 ---
 
