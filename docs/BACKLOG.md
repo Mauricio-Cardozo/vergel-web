@@ -257,20 +257,20 @@ El sistema de gestión se cambia (ver al final). La capa de abajo aísla a la we
 
 ## E7 · Panel /admin
 
-### VER-31 · Acceso protegido (Tarea) — @mauricio — Por hacer
-- [ ] Autenticación del panel (a definir: token simple o login con usuarios).
-- [ ] Límite de intentos y cabeceras de seguridad.
-- [ ] Fuera del sitemap y con `noindex`.
+### VER-31 · Acceso protegido (Tarea) — @mauricio — Listo
+- [x] Autenticación del panel: una contraseña (`ADMIN_PASSWORD`) y cookie firmada por 8 horas. Usuarios por persona, más adelante si hace falta.
+- [x] Límite de intentos (5 cada 15 minutos) y cabeceras de seguridad.
+- [x] Fuera del sitemap y con `noindex`.
 
-### VER-32 · Lista de pedidos (Historia) — @mauricio — Por hacer
+### VER-32 · Lista de pedidos (Historia) — @mauricio — Listo
 > Como dueño de Vergel quiero ver los pedidos web con su estado, para prepararlos.
 
-- [ ] Pedidos con estado, fecha, total y tipo de entrega; filtro por estado.
+- [x] Pedidos con estado, fecha, total y tipo de entrega; filtro por estado.
 
-### VER-33 · Log de sincronización (Historia) — @mauricio — Por hacer
+### VER-33 · Log de sincronización (Historia) — @mauricio — Listo
 > Como programador quiero ver qué se sincronizó y qué falló, para corregir diferencias de stock.
 
-- [ ] Listado de `SyncLog` con errores resaltados y sin datos personales.
+- [x] Listado de `SyncLog` con errores resaltados y sin datos personales.
 
 ---
 
