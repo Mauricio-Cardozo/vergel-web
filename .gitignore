@@ -45,3 +45,6 @@ next-env.d.ts
 
 # cliente generado de prisma
 /lib/generated/
+
+# netlify
+.netlify
