@@ -1,0 +1,119 @@
+// Base de la tienda (PostgreSQL en Supabase).
+// Precio y stock "de verdad" están en el sistema de gestión; acá guardamos
+// los pedidos web, una copia del stock y el registro de lo sincronizado.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  PENDING // esperando el pago, con stock reservado
+  PAID // pago aprobado y stock descontado
+  EXPIRED // venció la reserva sin pago
+  CANCELLED // pago rechazado o cancelado
+}
+
+enum DeliveryMethod {
+  PICKUP
+  DELIVERY
+}
+
+enum SyncDirection {
+  ERP_TO_WEB
+  WEB_TO_ERP
+}
+
+enum SyncStatus {
+  OK
+  ERROR
+}
+
+model Order {
+  id                   String         @id @default(cuid())
+  number               Int            @unique @default(autoincrement())
+  status               OrderStatus    @default(PENDING)
+  // Datos personales mínimos para entregar el pedido (Ley 25.326).
+  customerName         String
+  customerPhone        String
+  customerEmail        String?
+  deliveryMethod       DeliveryMethod
+  deliveryAddress      String?
+  deliveryNotes        String?
+  subtotal             Decimal        @db.Decimal(12, 2)
+  shippingCost         Decimal        @db.Decimal(12, 2)
+  total                Decimal        @db.Decimal(12, 2)
+  reservationExpiresAt DateTime
+  mpPreferenceId       String?        @unique
+  mpPaymentId          String?        @unique
+  erpReservationId     String?
+  erpSaleId            String?
+  paidAt               DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  items                OrderItem[]
+
+  @@index([status, reservationExpiresAt])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sku       String
+  name      String
+  unitPrice Decimal @db.Decimal(12, 2)
+  // Decimal para poder vender a granel (kilos).
+  quantity  Decimal @db.Decimal(12, 3)
+  lineTotal Decimal @db.Decimal(12, 2)
+
+  @@index([orderId])
+  @@index([sku])
+}
+
+// Última copia conocida del sistema de gestión. Si el sistema no responde,
+// la web muestra esto como "a confirmar". `reserved` es lo apartado por
+// pedidos web pendientes: el stock vendible es stock - reserved.
+model StockCache {
+  sku       String   @id
+  name      String
+  price     Decimal  @db.Decimal(12, 2)
+  listPrice Decimal? @db.Decimal(12, 2)
+  stock     Decimal  @db.Decimal(12, 3)
+  reserved  Decimal  @default(0) @db.Decimal(12, 3)
+  unit      String   @default("unidad")
+  syncedAt  DateTime
+  updatedAt DateTime @updatedAt
+}
+
+// Avisos de Mercado Pago ya procesados: evita descontar stock dos veces.
+model ProcessedWebhook {
+  id          String   @id // "<proveedor>:<id del pago>:<estado>"
+  provider    String
+  resourceId  String
+  status      String
+  processedAt DateTime @default(now())
+
+  @@index([resourceId])
+}
+
+model SyncLog {
+  id         String        @id @default(cuid())
+  direction  SyncDirection
+  status     SyncStatus
+  operation  String
+  reference  String?
+  itemsCount Int?
+  // Sin datos personales: solo códigos, cantidades y el error técnico.
+  message    String?
+  durationMs Int?
+  createdAt  DateTime      @default(now())
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+}
