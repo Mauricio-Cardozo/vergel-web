@@ -94,8 +94,8 @@ Objetivo: tener las respuestas que cambian el diseño antes de escribir lógica 
 
 **Listo cuando:** el script termina en verde en las dos PCs.
 
-### VER-7 · Integración continua (Tarea) — @mauricio — Por hacer
-- [ ] GitHub Actions: `lint`, `typecheck` y `build` en cada PR hacia `develop`, `master` y las ramas `feature/*`.
+### VER-7 · Integración continua (Tarea) — @mauricio — En curso
+- [x] GitHub Actions: `lint`, `typecheck` y `build` en cada PR hacia `develop`, `master` y las ramas `feature/*`.
 - [ ] Proteger `master` y `develop`: sin push directo y con CI en verde para mergear.
 - [ ] Dependabot o `npm audit` semanal.
 
@@ -183,9 +183,9 @@ Basada en el Instagram @vergel.almacen.
 - [x] Documento único `siteSettings`: horario, dirección (Córdoba 1350, Corrientes), WhatsApp, zona y costo de envío, umbral de envío gratis y banners.
 - [x] Nada de esto queda escrito a mano en el código.
 
-### VER-20 · Revalidación al publicar (Tarea) — @mauricio — Por hacer
-- [ ] `/api/revalidate` con firma de Sanity (`SANITY_REVALIDATE_SECRET`), validada con zod y con límite de pedidos.
-- [ ] Webhook de Sanity configurado para producción y preview.
+### VER-20 · Revalidación al publicar (Tarea) — @mauricio — En curso
+- [x] `/api/revalidate` con firma de Sanity (`SANITY_REVALIDATE_SECRET`), validada con zod y con límite de pedidos.
+- [ ] Webhook de Sanity configurado para producción y preview (pasos en `docs/OPERACION.md`).
 
 ### VER-21 · Carga inicial del contenido (Tarea) — @gusty — Por hacer
 - [ ] Migrar los productos de `data/products.json` a Sanity, con su SKU.
@@ -220,10 +220,10 @@ El sistema de gestión se cambia (ver al final). La capa de abajo aísla a la we
 - [ ] Liberar las reservas vencidas (tarea programada).
 - [ ] Prueba con dos compras simultáneas del último producto: solo una pasa.
 
-### VER-26 · Sincronización local ↔ web (Tarea) — @mauricio — Por hacer
-- [ ] Endpoint interno de sincronización con `INTERNAL_API_TOKEN`, límite de pedidos y CORS restringido.
+### VER-26 · Sincronización local ↔ web (Tarea) — @mauricio — En curso
+- [x] Endpoint interno de sincronización con `INTERNAL_API_TOKEN`, límite de pedidos y CORS restringido.
 - [ ] Venta en el local → baja el stock de la web; venta en la web → baja el stock del local.
-- [ ] Cada sincronización queda en `SyncLog`.
+- [x] Cada sincronización queda en `SyncLog`.
 
 ---
 
@@ -284,8 +284,9 @@ El sistema de gestión se cambia (ver al final). La capa de abajo aísla a la we
 - [ ] XSS en los campos del formulario y en el contenido de Sanity.
 - [ ] Logs sin datos personales.
 
-### VER-35 · Pruebas automáticas (Tarea) — @mauricio — Por hacer
-- [ ] Unitarias: cálculo de totales, validaciones zod y firma del webhook.
+### VER-35 · Pruebas automáticas (Tarea) — @mauricio — En curso
+- [x] Unitarias: validaciones zod, sistema simulado, token interno y límite de pedidos.
+- [ ] Unitarias: cálculo de totales y firma del webhook de Mercado Pago.
 - [ ] Integración: reserva y confirmación de stock (incluida la concurrencia).
 - [ ] Punta a punta del checkout con Mercado Pago de prueba.
 
