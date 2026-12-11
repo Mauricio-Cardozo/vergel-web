@@ -1,9 +1,22 @@
-"use client";
+import type { Metadata } from "next";
+import { isSanityConfigured } from "@/lib/env/public";
+import Studio from "./Studio";
 
-import { NextStudio } from "next-sanity/studio";
-import config from "../../../sanity.config";
+export const metadata: Metadata = {
+  title: "Contenido · Vergel",
+  robots: { index: false, follow: false },
+};
 
 export default function StudioPage() {
-  // Carga e incrusta la interfaz interactiva de Sanity Studio
-  return <NextStudio config={config} />;
+  if (!isSanityConfigured) {
+    return (
+      <main className="mx-auto max-w-xl p-8">
+        <h1 className="text-2xl font-bold">Falta configurar Sanity</h1>
+        <p className="mt-2">
+          Completá NEXT_PUBLIC_SANITY_PROJECT_ID en .env.local y reiniciá el servidor.
+        </p>
+      </main>
+    );
+  }
+  return <Studio />;
 }

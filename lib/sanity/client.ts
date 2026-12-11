@@ -1,12 +1,12 @@
-import { createClient } from "next-sanity";
+import { createClient, type SanityClient } from "next-sanity";
+import { publicEnv, isSanityConfigured } from "@/lib/env/public";
 
-export const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "";
-export const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
-export const apiVersion = process.env.NEXT_PUBLIC_SANITY_API_VERSION || "2024-01-01";
+export const projectId = publicEnv.sanityProjectId ?? "";
+export const dataset = publicEnv.sanityDataset;
+export const apiVersion = publicEnv.sanityApiVersion;
 
-export const client = createClient({
-  projectId,
-  dataset,
-  apiVersion,
-  useCdn: false,
-});
+// Sin projectId no se crea el cliente: así el build y la CI funcionan sin
+// credenciales y el sitio muestra su estado vacío en lugar de romperse.
+export const client: SanityClient | null = isSanityConfigured
+  ? createClient({ projectId, dataset, apiVersion, useCdn: true, perspective: "published" })
+  : null;
