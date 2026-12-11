@@ -17,6 +17,9 @@ const schema = z.object({
   INTERNAL_API_TOKEN: optional,
   ERP_API_URL: optional,
   ERP_API_KEY: optional,
+  // Panel /admin: contraseña de al menos 12 caracteres y secreto para firmar la sesión.
+  ADMIN_PASSWORD: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(12).optional()),
+  ADMIN_SESSION_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32).optional()),
 });
 
 const result = schema.safeParse(process.env);
