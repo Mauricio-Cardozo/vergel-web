@@ -16,9 +16,10 @@ interface Props {
     SiteSettings,
     "whatsapp" | "shippingZone" | "shippingCost" | "freeShippingThreshold" | "openingHours" | "address" | "businessName"
   >;
+  onlinePayment: boolean;
 }
 
-export default function CartDrawer({ settings }: Props) {
+export default function CartDrawer({ settings, onlinePayment }: Props) {
   const { lines, isOpen, close, setQuantity, remove } = useCart();
   const [step, setStep] = useState<"cart" | "checkout">("cart");
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -177,7 +178,7 @@ export default function CartDrawer({ settings }: Props) {
             </footer>
           </>
         ) : (
-          <CheckoutForm quote={quote} settings={settings} />
+          <CheckoutForm quote={quote} settings={settings} onlinePayment={onlinePayment} />
         )}
       </div>
     </dialog>

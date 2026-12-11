@@ -5,6 +5,7 @@ import { CartProvider } from "@/components/cart/CartProvider";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import { getSiteSettings } from "@/lib/catalog";
+import { isOnlinePaymentEnabled } from "@/lib/payments/config";
 import { publicEnv } from "@/lib/env/public";
 import "./globals.css";
 
@@ -54,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {children}
           </main>
           <SiteFooter settings={settings} />
-          <CartDrawer settings={settings} />
+          <CartDrawer settings={settings} onlinePayment={isOnlinePaymentEnabled()} />
         </CartProvider>
       </body>
     </html>

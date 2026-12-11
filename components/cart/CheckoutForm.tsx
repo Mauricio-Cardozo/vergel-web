@@ -1,14 +1,21 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useCart } from "./CartProvider";
 import type { CartQuote } from "@/lib/cart/schema";
 import type { SiteSettings } from "@/lib/catalog/types";
-import { customerSchema, formatAddress, type CustomerInput } from "@/lib/checkout/schema";
+import { customerSchema, formatAddress, type Customer, type CustomerInput } from "@/lib/checkout/schema";
+import { computeTotals } from "@/lib/checkout/totals";
 import { formatPrice, whatsappUrl } from "@/lib/format";
 
 interface Props {
   quote: CartQuote | null;
-  settings: Pick<SiteSettings, "whatsapp" | "shippingZone" | "openingHours" | "address" | "businessName">;
+  settings: Pick<
+    SiteSettings,
+    "whatsapp" | "shippingZone" | "shippingCost" | "freeShippingThreshold" | "openingHours" | "address" | "businessName"
+  >;
+  /** El servidor dice si hay base y credenciales de Mercado Pago. */
+  onlinePayment: boolean;
 }
 
 type Errors = Partial<Record<keyof CustomerInput, string>>;
@@ -56,7 +63,10 @@ function Field({
   );
 }
 
-export default function CheckoutForm({ quote, settings }: Props) {
+export default function CheckoutForm({ quote, settings, onlinePayment }: Props) {
+  const { lines } = useCart();
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
   const [form, setForm] = useState<CustomerInput>(INITIAL);
   const [errors, setErrors] = useState<Errors>({});
   const base = useId();
@@ -79,6 +89,8 @@ export default function CheckoutForm({ quote, settings }: Props) {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setPayError(null);
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const parsed = customerSchema.safeParse(form);
     if (!parsed.success) {
       const next: Errors = {};
@@ -91,7 +103,12 @@ export default function CheckoutForm({ quote, settings }: Props) {
       if (first) document.getElementById(id(first))?.focus();
       return;
     }
-    if (!quote || !settings.whatsapp) return;
+    if (!quote) return;
+    if (submitter?.value === "mercadopago") {
+      void payOnline(parsed.data);
+      return;
+    }
+    if (!settings.whatsapp) return;
 
     const c = parsed.data;
     const lines = quote.lines.map((l) => `• ${l.name}${l.presentation ? ` (${l.presentation})` : ""} x${l.quantity}: ${formatPrice(l.lineTotal)}`);
@@ -113,7 +130,34 @@ export default function CheckoutForm({ quote, settings }: Props) {
     window.open(whatsappUrl(settings.whatsapp, message), "_blank", "noopener,noreferrer");
   };
 
+  const payOnline = async (customer: Customer) => {
+    setPaying(true);
+    try {
+      const response = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lines, customer }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { redirectUrl?: string; error?: string };
+      if (response.ok && data.redirectUrl) {
+        window.location.assign(data.redirectUrl);
+        return;
+      }
+      setPayError(data.error ?? "No pudimos iniciar el pago. Probá de nuevo.");
+    } catch {
+      setPayError("No hay conexión. Probá de nuevo.");
+    }
+    setPaying(false);
+  };
+
   const isDelivery = form.deliveryMethod === "DELIVERY";
+  const totals = computeTotals({
+    lines: quote?.lines ?? [],
+    deliveryMethod: form.deliveryMethod,
+    shippingCost: settings.shippingCost,
+    freeShippingThreshold: settings.freeShippingThreshold,
+  });
+  const canPayOnline = onlinePayment && totals.shippingAvailable && (quote?.lines.length ?? 0) > 0;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col overflow-hidden">
@@ -192,18 +236,52 @@ export default function CheckoutForm({ quote, settings }: Props) {
       </div>
 
       <footer className="space-y-3 border-t-2 border-ink bg-paper p-4">
-        <div className="flex items-baseline justify-between">
-          <span>Subtotal</span>
-          <span className="text-2xl font-bold tabular-nums">{formatPrice(quote?.subtotal ?? 0)}</span>
-        </div>
+        <dl className="space-y-1">
+          <div className="flex items-baseline justify-between">
+            <dt>Subtotal</dt>
+            <dd className="tabular-nums">{formatPrice(totals.subtotal)}</dd>
+          </div>
+          {isDelivery && (
+            <div className="flex items-baseline justify-between">
+              <dt>Envío</dt>
+              <dd className="tabular-nums">
+                {!totals.shippingAvailable ? "A coordinar" : totals.shippingCost === 0 ? "Gratis" : formatPrice(totals.shippingCost)}
+              </dd>
+            </div>
+          )}
+          <div className="flex items-baseline justify-between">
+            <dt className="font-bold">Total</dt>
+            <dd className="text-2xl font-bold tabular-nums">{formatPrice(totals.total)}</dd>
+          </div>
+        </dl>
+        {payError && (
+          <p role="alert" className="rounded-xl border-2 border-alert bg-alert-soft p-3 text-sm font-bold text-alert">
+            {payError}
+          </p>
+        )}
+        {canPayOnline && (
+          <button type="submit" name="intent" value="mercadopago" className="btn-primary w-full" disabled={paying}>
+            {paying ? "Abriendo Mercado Pago…" : "Pagar con Mercado Pago"}
+          </button>
+        )}
         {settings.whatsapp ? (
-          <button type="submit" className="btn-primary w-full">
-            Enviar pedido por WhatsApp
+          <button
+            type="submit"
+            name="intent"
+            value="whatsapp"
+            className={canPayOnline ? "btn-secondary w-full" : "btn-primary w-full"}
+            disabled={paying}
+          >
+            {canPayOnline ? "Prefiero pedir por WhatsApp" : "Enviar pedido por WhatsApp"}
           </button>
         ) : (
-          <p className="text-sm text-alert">Todavía no cargamos el WhatsApp del local.</p>
+          !canPayOnline && <p className="text-sm text-alert">Todavía no cargamos el WhatsApp del local.</p>
         )}
-        <p className="text-center text-sm text-ink-soft">Te confirmamos disponibilidad y forma de pago por WhatsApp.</p>
+        <p className="text-center text-sm text-ink-soft">
+          {canPayOnline
+            ? "Apartamos el stock por 30 minutos mientras pagás."
+            : "Te confirmamos disponibilidad y forma de pago por WhatsApp."}
+        </p>
       </footer>
     </form>
   );

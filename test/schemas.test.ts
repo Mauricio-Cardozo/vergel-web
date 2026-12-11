@@ -42,3 +42,17 @@ describe("datos del cliente", () => {
     expect(customerSchema.safeParse({ ...base, phone: "llamame" }).success).toBe(false);
   });
 });
+
+describe("pedido para pagar", async () => {
+  const { checkoutRequestSchema } = await import("@/lib/checkout/request");
+  const customer = { fullName: "Ana Pérez", phone: "3794010000", deliveryMethod: "PICKUP" };
+
+  it("rechaza un carrito vacío", () => {
+    expect(checkoutRequestSchema.safeParse({ lines: [], customer }).success).toBe(false);
+  });
+
+  it("no acepta totales ni precios del navegador", () => {
+    const parsed = checkoutRequestSchema.parse({ lines: [{ sku: "VG-001", quantity: 1 }], customer, total: 1 });
+    expect(parsed).not.toHaveProperty("total");
+  });
+});

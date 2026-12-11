@@ -32,3 +32,33 @@ jobs:
       # Sin variables: el build tiene que andar igual (Sanity y la base son opcionales).
       - name: Build
         run: npm run build
+
+  integracion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Crear el esquema
+        run: npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script | npx prisma db execute --stdin
+      - name: Pruebas con base real
+        run: npx vitest run test/integration
