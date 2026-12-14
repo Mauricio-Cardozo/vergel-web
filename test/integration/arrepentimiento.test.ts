@@ -1,8 +1,13 @@
 // Botón de arrepentimiento contra un Postgres real (solo si existe TEST_DATABASE_URL).
 // Toca únicamente la tabla RevocationRequest, así que puede correr junto a las
 // pruebas del checkout.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CODE_PATTERN } from "@/lib/revocation/code";
+
+// El panel: sesión simulada (lib/admin/auth usa cookies de Next) y revalidación sin efecto.
+const requireAdmin = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/admin/auth", () => ({ requireAdmin }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -79,5 +84,38 @@ describe.skipIf(!url)("botón de arrepentimiento con base real", () => {
     const response = await POST(request({ name: "", contact: "llamame", orderNumber: "abc" }));
     expect(response.status).toBe(400);
     expect(await db.revocationRequest.count()).toBe(0);
+  });
+
+  describe("panel", () => {
+    const form = (id: string) => {
+      const data = new FormData();
+      data.set("id", id);
+      return data;
+    };
+
+    it("marca un pedido como resuelto", async () => {
+      const { resolveRevocation } = await import("@/app/admin/(panel)/arrepentimientos/actions");
+      const { code } = await createRevocationRequest({ ...input });
+      const { id } = await db.revocationRequest.findUniqueOrThrow({ where: { code } });
+      await resolveRevocation(form(id));
+      const row = await db.revocationRequest.findUniqueOrThrow({ where: { id } });
+      expect(row.status).toBe("RESUELTA");
+      expect(row.resolvedAt).toBeInstanceOf(Date);
+    });
+
+    it("sin sesión no toca nada", async () => {
+      const { resolveRevocation } = await import("@/app/admin/(panel)/arrepentimientos/actions");
+      const { code } = await createRevocationRequest({ ...input });
+      const { id } = await db.revocationRequest.findUniqueOrThrow({ where: { code } });
+      requireAdmin.mockRejectedValueOnce(new Error("NEXT_REDIRECT"));
+      await expect(resolveRevocation(form(id))).rejects.toThrow("NEXT_REDIRECT");
+      const row = await db.revocationRequest.findUniqueOrThrow({ where: { id } });
+      expect(row.status).toBe("NUEVA");
+    });
+
+    it("ignora un id inválido", async () => {
+      const { resolveRevocation } = await import("@/app/admin/(panel)/arrepentimientos/actions");
+      await expect(resolveRevocation(form("no-es-un-id"))).resolves.toBeUndefined();
+    });
   });
 });
