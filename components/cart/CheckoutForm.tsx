@@ -4,7 +4,8 @@ import { useId, useState } from "react";
 import { useCart } from "./CartProvider";
 import type { CartQuote } from "@/lib/cart/schema";
 import type { SiteSettings } from "@/lib/catalog/types";
-import { customerSchema, formatAddress, type Customer, type CustomerInput } from "@/lib/checkout/schema";
+import { findNeighborhood } from "@/lib/checkout/delivery-area";
+import { customerSchemaFor, formatAddress, type Customer, type CustomerInput } from "@/lib/checkout/schema";
 import { computeTotals } from "@/lib/checkout/totals";
 import { formatPrice, whatsappUrl } from "@/lib/format";
 
@@ -12,7 +13,14 @@ interface Props {
   quote: CartQuote | null;
   settings: Pick<
     SiteSettings,
-    "whatsapp" | "shippingZone" | "shippingCost" | "freeShippingThreshold" | "openingHours" | "address" | "businessName"
+    | "whatsapp"
+    | "deliveryArea"
+    | "deliveryNeighborhoods"
+    | "shippingCost"
+    | "freeShippingThreshold"
+    | "openingHours"
+    | "address"
+    | "businessName"
   >;
   /** El servidor dice si hay base y credenciales de Mercado Pago. */
   onlinePayment: boolean;
@@ -27,8 +35,23 @@ const INITIAL: CustomerInput = {
   street: "",
   streetNumber: "",
   apartment: "",
+  deliveryNeighborhood: "",
+  confirmDeliveryArea: false,
   notes: "",
 };
+
+// Orden en pantalla: al validar, el foco va al primer campo con error.
+const FIELD_ORDER: (keyof CustomerInput)[] = [
+  "fullName",
+  "phone",
+  "deliveryMethod",
+  "deliveryNeighborhood",
+  "street",
+  "streetNumber",
+  "apartment",
+  "confirmDeliveryArea",
+  "notes",
+];
 
 function Field({
   id,
@@ -72,7 +95,9 @@ export default function CheckoutForm({ quote, settings, onlinePayment }: Props) 
   const base = useId();
   const id = (name: keyof CustomerInput) => `${base}-${name}`;
 
-  const set = (name: keyof CustomerInput, value: string) => {
+  const area = { name: settings.deliveryArea, neighborhoods: settings.deliveryNeighborhoods };
+
+  const set = (name: keyof CustomerInput, value: string | boolean) => {
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
@@ -82,7 +107,7 @@ export default function CheckoutForm({ quote, settings, onlinePayment }: Props) 
     name,
     className: "field",
     value: (form[name] as string | undefined) ?? "",
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(name, e.target.value),
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(name, e.target.value),
     "aria-invalid": errors[name] ? true : undefined,
     "aria-describedby": errors[name] ? `${id(name)}-error` : undefined,
   });
@@ -91,7 +116,8 @@ export default function CheckoutForm({ quote, settings, onlinePayment }: Props) 
     e.preventDefault();
     setPayError(null);
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-    const parsed = customerSchema.safeParse(form);
+    // La lista de barrios de acá es solo para avisar antes: el servidor valida con la suya.
+    const parsed = customerSchemaFor(area).safeParse(form);
     if (!parsed.success) {
       const next: Errors = {};
       for (const issue of parsed.error.issues) {
@@ -99,7 +125,7 @@ export default function CheckoutForm({ quote, settings, onlinePayment }: Props) 
         next[key] ??= issue.message;
       }
       setErrors(next);
-      const first = Object.keys(next)[0] as keyof CustomerInput | undefined;
+      const first = FIELD_ORDER.find((name) => next[name]);
       if (first) document.getElementById(id(first))?.focus();
       return;
     }
@@ -113,6 +139,7 @@ export default function CheckoutForm({ quote, settings, onlinePayment }: Props) 
     const c = parsed.data;
     const lines = quote.lines.map((l) => `• ${l.name}${l.presentation ? ` (${l.presentation})` : ""} x${l.quantity}: ${formatPrice(l.lineTotal)}`);
     const address = formatAddress(c);
+    const neighborhood = address ? findNeighborhood(area.neighborhoods, c.deliveryNeighborhood) : null;
     const message = [
       `¡Hola! Soy ${c.fullName} y quiero hacer este pedido:`,
       "",
@@ -120,6 +147,7 @@ export default function CheckoutForm({ quote, settings, onlinePayment }: Props) 
       "",
       `Subtotal: ${formatPrice(quote.subtotal)}`,
       address ? `Envío a: ${address}` : "Lo paso a retirar por el local.",
+      neighborhood ? `Barrio: ${neighborhood}` : null,
       c.notes ? `Nota: ${c.notes}` : null,
       "",
       "¿Me confirman disponibilidad? ¡Gracias!",
@@ -198,8 +226,31 @@ export default function CheckoutForm({ quote, settings, onlinePayment }: Props) 
 
         {isDelivery ? (
           <div className="space-y-3">
-            {settings.shippingZone && (
-              <p className="text-sm text-ink-soft">Hacemos envíos en {settings.shippingZone}.</p>
+            <p className="rounded-xl border-2 border-ink bg-mustard-soft p-3 text-sm">
+              Solo hacemos envíos dentro de <strong>{area.name}</strong>.
+            </p>
+            {area.neighborhoods.length > 0 && (
+              <Field
+                id={id("deliveryNeighborhood")}
+                label="Barrio"
+                error={errors.deliveryNeighborhood}
+                hint="Solo figuran los barrios donde hacemos envíos."
+              >
+                <select
+                  {...inputProps("deliveryNeighborhood")}
+                  required
+                  aria-describedby={
+                    errors.deliveryNeighborhood ? `${id("deliveryNeighborhood")}-error` : `${id("deliveryNeighborhood")}-hint`
+                  }
+                >
+                  <option value="">Elegí tu barrio</option>
+                  {area.neighborhoods.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </Field>
             )}
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
@@ -214,6 +265,37 @@ export default function CheckoutForm({ quote, settings, onlinePayment }: Props) 
             <Field id={id("apartment")} label="Piso y depto (opcional)" error={errors.apartment}>
               <input {...inputProps("apartment")} autoComplete="address-line2" />
             </Field>
+            <div>
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border-2 border-ink bg-paper p-3 has-[:checked]:bg-olive-soft">
+                <input
+                  type="checkbox"
+                  id={id("confirmDeliveryArea")}
+                  name="confirmDeliveryArea"
+                  checked={form.confirmDeliveryArea === true}
+                  onChange={(e) => set("confirmDeliveryArea", e.target.checked)}
+                  required
+                  aria-invalid={errors.confirmDeliveryArea ? true : undefined}
+                  aria-describedby={errors.confirmDeliveryArea ? `${id("confirmDeliveryArea")}-error` : undefined}
+                  className="mt-0.5 size-5 shrink-0 accent-olive"
+                />
+                <span>Confirmo que la dirección está dentro de {area.name}</span>
+              </label>
+              {errors.confirmDeliveryArea && (
+                <p id={`${id("confirmDeliveryArea")}-error`} className="mt-1 text-sm font-bold text-alert">
+                  {errors.confirmDeliveryArea}
+                </p>
+              )}
+            </div>
+            <p className="text-sm">
+              ¿Tu dirección queda fuera de {area.name}?{" "}
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center font-bold underline underline-offset-2"
+                onClick={() => set("deliveryMethod", "PICKUP")}
+              >
+                Elegí retiro en el local
+              </button>
+            </p>
           </div>
         ) : (
           settings.address && (

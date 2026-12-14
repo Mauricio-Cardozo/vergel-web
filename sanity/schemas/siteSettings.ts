@@ -1,4 +1,5 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { DEFAULT_DELIVERY_AREA, NEIGHBORHOOD_MAX_LENGTH } from "../../lib/checkout/delivery-area";
 
 // Documento único con los datos del negocio. Nada de esto va escrito en el código.
 export const SITE_SETTINGS_ID = "siteSettings";
@@ -88,10 +89,40 @@ export const siteSettingsSchema = defineType({
       ],
     }),
     defineField({
-      name: "shippingZone",
-      title: "Zona de envío",
+      name: "deliveryArea",
+      title: "Zona de envíos",
+      description:
+        "Hasta dónde llegan los envíos a domicilio. En el carrito se muestra «Solo hacemos envíos dentro de …» y el cliente tiene que confirmarlo.",
       type: "string",
       group: "envios",
+      initialValue: DEFAULT_DELIVERY_AREA,
+      validation: (rule) => rule.required().max(60),
+    }),
+    defineField({
+      name: "deliveryNeighborhoods",
+      title: "Barrios con envío",
+      description:
+        "Opcional. Si cargás barrios, para pedir envío el cliente tiene que elegir uno de esta lista. Si la dejás vacía, no se pide barrio.",
+      type: "array",
+      group: "envios",
+      of: [
+        defineArrayMember({
+          type: "string",
+          validation: (rule) => rule.required().max(NEIGHBORHOOD_MAX_LENGTH),
+        }),
+      ],
+      options: { layout: "tags" },
+      validation: (rule) => rule.unique(),
+    }),
+    defineField({
+      name: "shippingZone",
+      title: "Zona de envío (campo viejo)",
+      description: "Ya no se usa: cargá la zona en «Zona de envíos».",
+      type: "string",
+      group: "envios",
+      deprecated: { reason: "Reemplazado por «Zona de envíos»." },
+      readOnly: true,
+      hidden: ({ value }) => !value,
     }),
     defineField({
       name: "shippingCost",

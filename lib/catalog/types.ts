@@ -55,7 +55,10 @@ export interface SiteSettings {
   email: string | null;
   instagram: string | null;
   openingHours: OpeningHours[];
-  shippingZone: string | null;
+  /** Zona donde se hacen envíos a domicilio. Nunca vacía (si falta en Sanity, "Corrientes Capital"). */
+  deliveryArea: string;
+  /** Barrios con envío. Vacío: no se pide barrio. */
+  deliveryNeighborhoods: string[];
   shippingCost: number | null;
   freeShippingThreshold: number | null;
   heroTitle: string;

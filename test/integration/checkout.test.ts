@@ -1,7 +1,7 @@
 // Pruebas contra un Postgres real. Corren solo si existe TEST_DATABASE_URL
 // (en la CI hay un servicio de Postgres; en local, cualquier base vacía con
 // el esquema aplicado). Mercado Pago se simula: no sale nada a internet.
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -10,6 +10,12 @@ vi.mock("@/lib/payments/mercadopago", () => ({
   getPayment: vi.fn(),
   verifyWebhookSignature: vi.fn(),
 }));
+
+// La configuración real (la semilla), salvo en las pruebas que cambian la zona de envíos.
+vi.mock("@/lib/catalog", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/catalog")>();
+  return { ...actual, getSiteSettings: vi.fn(actual.getSiteSettings) };
+});
 
 describe.skipIf(!url)("checkout con base real", () => {
   type Db = typeof import("@/lib/db");
@@ -37,6 +43,10 @@ describe.skipIf(!url)("checkout con base real", () => {
     await db.$executeRawUnsafe(
       'TRUNCATE "OrderItem", "Order", "StockCache", "ProcessedWebhook", "SyncLog" RESTART IDENTITY CASCADE',
     );
+  });
+
+  afterEach(async () => {
+    vi.mocked((await import("@/lib/catalog")).getSiteSettings).mockReset();
   });
 
   afterAll(async () => {
@@ -128,5 +138,76 @@ describe.skipIf(!url)("checkout con base real", () => {
       currency: "ARS",
     });
     expect(await processPayment("1001")).toBe("paid");
+  });
+
+  describe("zona de envíos", () => {
+    const envio = {
+      fullName: "Ana Pérez",
+      phone: "3794010000",
+      deliveryMethod: "DELIVERY" as const,
+      street: "Junín",
+      streetNumber: "1234",
+      confirmDeliveryArea: true,
+    };
+
+    // El servidor usa su configuración: la del navegador no cuenta.
+    async function withSettings(change: { deliveryNeighborhoods: string[] }) {
+      const catalog = await import("@/lib/catalog");
+      const settings = await catalog.getSiteSettings();
+      vi.mocked(catalog.getSiteSettings).mockResolvedValue({ ...settings, shippingCost: 1500, ...change });
+    }
+
+    it("rechaza un barrio que no está en la lista del local y no aparta nada", async () => {
+      await withSettings({ deliveryNeighborhoods: ["Centro", "Camba Cuá"] });
+      const before = (await cache("VG-001").catch(() => null))?.reserved.toNumber() ?? 0;
+
+      const attempt = createOrder({
+        lines: [{ sku: "VG-001", quantity: 1 }],
+        customer: { ...envio, deliveryNeighborhood: "Barrio inventado" },
+      });
+      await expect(attempt).rejects.toMatchObject({ code: "delivery_area" });
+      expect(await db.order.count()).toBe(0);
+      expect((await cache("VG-001").catch(() => null))?.reserved.toNumber() ?? 0).toBe(before);
+    });
+
+    it("rechaza un envío sin la confirmación de la zona aunque llegue directo", async () => {
+      await withSettings({ deliveryNeighborhoods: [] });
+      const attempt = createOrder({
+        lines: [{ sku: "VG-001", quantity: 1 }],
+        customer: { ...envio, confirmDeliveryArea: false },
+      });
+      await expect(attempt).rejects.toMatchObject({ code: "delivery_area" });
+      expect(await db.order.count()).toBe(0);
+    });
+
+    it("guarda el barrio como figura en la lista del local", async () => {
+      await withSettings({ deliveryNeighborhoods: ["Centro", "Camba Cuá"] });
+      const { orderId } = await createOrder({
+        lines: [{ sku: "VG-001", quantity: 2 }],
+        customer: { ...envio, deliveryNeighborhood: "camba cua" },
+      });
+      const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+      expect(order.deliveryMethod).toBe("DELIVERY");
+      expect(order.deliveryAddress).toBe("Junín 1234");
+      expect(order.deliveryNeighborhood).toBe("Camba Cuá");
+      expect(order.total.toNumber()).toBe(4400 + 1500);
+    });
+
+    it("sin lista de barrios no guarda el que mande el navegador", async () => {
+      await withSettings({ deliveryNeighborhoods: [] });
+      const { orderId } = await createOrder({
+        lines: [{ sku: "VG-001", quantity: 1 }],
+        customer: { ...envio, deliveryNeighborhood: "Cualquiera" },
+      });
+      expect((await db.order.findUniqueOrThrow({ where: { id: orderId } })).deliveryNeighborhood).toBeNull();
+    });
+
+    it("el retiro en el local no se ve afectado por la lista", async () => {
+      await withSettings({ deliveryNeighborhoods: ["Centro"] });
+      const { orderId } = await createOrder({ lines: [{ sku: "VG-001", quantity: 1 }], customer });
+      const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+      expect(order.deliveryMethod).toBe("PICKUP");
+      expect(order.deliveryNeighborhood).toBeNull();
+    });
   });
 });

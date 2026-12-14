@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_DELIVERY_AREA, cleanNeighborhoods } from "@/lib/checkout/delivery-area";
 
 // Validación de lo que devuelve Sanity: si alguien carga algo raro en el
 // Studio, se descarta ese documento en lugar de romper la página.
@@ -45,7 +46,15 @@ export const siteSettingsSchema = z.object({
     .array(z.object({ days: z.string(), hours: z.string(), note: nullableString }))
     .nullish()
     .transform((v) => v ?? []),
+  // Campo viejo: queda solo como respaldo de deliveryArea para documentos ya cargados.
   shippingZone: nullableString,
+  deliveryArea: nullableString,
+  // Si alguien carga algo raro, se descarta ese barrio y no toda la configuración.
+  deliveryNeighborhoods: z
+    .array(z.unknown())
+    .nullish()
+    .catch(null)
+    .transform((v) => cleanNeighborhoods(v ?? [])),
   shippingCost: z.number().min(0).nullish().transform((v) => v ?? null),
   freeShippingThreshold: z.number().min(0).nullish().transform((v) => v ?? null),
   heroTitle: z.string().min(1).nullish().transform((v) => v ?? "Hola, vecindario"),
@@ -54,4 +63,7 @@ export const siteSettingsSchema = z.object({
     .array(z.object({ title: z.string(), text: nullableString, active: z.boolean().nullish() }))
     .nullish()
     .transform((v) => (v ?? []).filter((b) => b.active !== false).map(({ title, text }) => ({ title, text }))),
-});
+}).transform(({ shippingZone, deliveryArea, ...settings }) => ({
+  ...settings,
+  deliveryArea: deliveryArea?.trim() || shippingZone?.trim() || DEFAULT_DELIVERY_AREA,
+}));

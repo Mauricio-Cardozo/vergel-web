@@ -9,13 +9,13 @@ export default function Faq({ settings }: { settings: SiteSettings }) {
     },
     {
       q: "¿Hacen envíos?",
-      a: settings.shippingZone
-        ? `Sí, en ${settings.shippingZone}.${
-            settings.freeShippingThreshold !== null
-              ? ` El envío es gratis en compras desde ${formatPrice(settings.freeShippingThreshold)}.`
-              : ""
-          }`
-        : "Consultanos por WhatsApp la zona y el costo del envío.",
+      a: `Sí, pero solo dentro de ${settings.deliveryArea}${
+        settings.deliveryNeighborhoods.length > 0 ? `, a estos barrios: ${settings.deliveryNeighborhoods.join(", ")}` : ""
+      }. Si estás fuera de esa zona, podés retirar tu pedido en el local.${
+        settings.freeShippingThreshold !== null
+          ? ` El envío es gratis en compras desde ${formatPrice(settings.freeShippingThreshold)}.`
+          : ""
+      }`,
     },
     {
       q: "¿Puedo retirar en el local?",
