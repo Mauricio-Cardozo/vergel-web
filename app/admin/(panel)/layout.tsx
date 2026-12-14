@@ -8,16 +8,27 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Panel", robots: { index: false, follow: false } };
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <nav aria-label="Panel" className="mb-6 flex flex-wrap items-center gap-3 border-b-2 border-ink pb-4">
-        <span className="mr-auto text-3xl font-hand">Panel</span>
+        <p className="mr-auto">
+          <span className="block text-3xl font-hand">Panel</span>
+          <span className="text-sm text-ink-soft">Entraste como {admin.displayName}</span>
+        </p>
         <Link href="/admin" className="btn-secondary">
           Pedidos
         </Link>
         <Link href="/admin/sincronizacion" className="btn-secondary">
           Sincronización
+        </Link>
+        {admin.role === "OWNER" && (
+          <Link href="/admin/usuarios" className="btn-secondary">
+            Usuarios
+          </Link>
+        )}
+        <Link href="/admin/cuenta" className="btn-secondary">
+          Cuenta
         </Link>
         <form action={logout}>
           <button type="submit" className="btn-secondary">
