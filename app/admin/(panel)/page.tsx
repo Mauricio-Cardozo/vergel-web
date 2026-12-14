@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { z } from "zod";
+import OrdersExportForm from "@/components/admin/OrdersExportForm";
 import { requireAdmin } from "@/lib/admin/auth";
 import { STATUS_CLASS, STATUS_LABEL, formatDate } from "@/lib/admin/format";
 import { db } from "@/lib/db";
@@ -54,6 +55,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           </Link>
         ))}
       </nav>
+      <OrdersExportForm />
 
       {orders.length === 0 ? (
         <p className="mt-6">No hay pedidos{estado ? " con ese estado" : ""}.</p>

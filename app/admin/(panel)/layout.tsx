@@ -23,6 +23,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         <Link href="/admin/sincronizacion" className="btn-secondary">
           Sincronización
         </Link>
+        <Link href="/admin/productos" className="btn-secondary">Precios y stock</Link>
         {admin.role === "OWNER" && (
           <>
             <Link href="/admin/usuarios" className="btn-secondary">

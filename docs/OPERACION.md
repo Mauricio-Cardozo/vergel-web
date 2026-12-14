@@ -222,3 +222,63 @@ Para registrar cambios de otras partes del panel, usá `recordAudit(tx, { actor,
   legal, correo). Lo vacío aparece como "Dato a completar" en el sitio.
 - **Arrepentimientos**: llegan a `/admin/arrepentimientos`. Hay que contactar a la persona y confirmar el código
   dentro de las 24 horas, y después "Marcar resuelto". Detalle y fuentes en `docs/LEGALES.md`.
+
+## Precios y stock a mano (mientras no haya sistema con API)
+
+Mientras el sistema de gestión (POSBerry) no tenga API, la tienda vende con los precios y el stock que se cargan en el panel: **Admin → Precios y stock** (`/admin/productos`). Se pueden editar de a uno o importar en bloque desde un CSV.
+
+### Activarlo: `ERP_MODE`
+
+| Valor | Qué usa la tienda |
+| --- | --- |
+| `fake` (por defecto) | Datos simulados, para desarrollo. Lo que se carga en el panel se guarda pero la web no lo muestra (el panel lo avisa). |
+| `manual` | Lo cargado en el panel. Cada cambio se copia enseguida a la web; la sincronización programada también lo lee. |
+
+En producción, mientras no haya API: `ERP_MODE=manual` y sin `ERP_API_URL`. Un producto se vende en la web solo si tiene ficha en Sanity, precio mayor a 0 y está activo.
+
+Cada venta web pagada descuenta el stock una sola vez (aunque Mercado Pago avise dos veces) y queda en el historial del producto como «Venta web». Si se vende más de lo cargado, el stock queda en 0 y aparece un error `sale-shortfall` en Sincronización.
+
+**Importante:** las ventas web no llegan solas a POSBerry. Antes de exportar la lista de POSBerry para importarla acá, cargá en POSBerry las ventas web pagadas desde la última importación; si no, la importación vuelve a subir ese stock.
+
+### Exportar desde POSBerry o Excel
+
+1. Exportá la lista de artículos con código, precio y stock (o armá la planilla a mano).
+2. Abrila en Excel y, antes de guardar, poné la columna del código con formato **Texto**: si no, Excel le saca los ceros adelante (`00123` → `123`) o lo pasa a notación científica (`1,23E+11`). La importación avisa en ese caso.
+3. **Archivo → Guardar como → CSV UTF-8 (delimitado por comas)**. También se acepta CSV común (separado por `;`) y archivos en Windows-1252. Un `.xlsx` no: hay que guardarlo como CSV.
+4. Hasta 1 MB y 5000 productos por archivo. Si es más grande, dividilo.
+
+### Columnas
+
+El encabezado puede estar en cualquiera de las primeras filas (si arriba hay un título). Se aceptan estos nombres, sin importar mayúsculas, tildes ni signos:
+
+| Dato | Encabezados aceptados | Notas |
+| --- | --- | --- |
+| Código (obligatoria) | `sku`, `código`, `cod`, `código interno`, `cod interno` | Letras, números, `.`, `-` y `_`, hasta 40. Tiene que ser el mismo SKU que la ficha de Sanity. |
+| Nombre | `nombre`, `descripción`, `producto`, `artículo` | Obligatorio para productos nuevos. |
+| Precio | `precio final`, `precio de venta`, `precio venta`, `pvp`, `precio` | Obligatorio para productos nuevos. Si hay varias columnas, gana la primera de la lista. |
+| Precio de lista (oferta) | `precio lista`, `precio de lista`, `precio anterior` | Vacío o 0: sin oferta. Si no supera al precio, se descarta. |
+| Stock | `stock`, `stock actual`, `cantidad`, `existencia`, `existencias`, `saldo` | Hasta 3 decimales (kilos). Negativo: se carga 0 con un aviso. |
+| Unidad | `unidad`, `unidad de medida` | `unidad`/`u`/`un` o `kg`/`kilo`. |
+
+Las demás columnas se ignoran (la vista previa las lista). Una celda vacía no cambia ese dato. Un código repetido en el archivo no se aplica en ninguna de sus filas.
+
+Números: formato argentino. `1.234,50` y `1234,50` son mil doscientos treinta y cuatro con cincuenta; `1234.50` también. **Ojo con `1.250`: se lee como mil doscientos cincuenta**, no como uno coma veinticinco. Para decimales usá coma (`1,25`).
+
+### Vista previa y aplicar
+
+1. **Importar CSV** → elegí el archivo → **Ver vista previa**. Todavía no cambia nada.
+2. La vista previa muestra qué columnas usó, los productos nuevos, los cambios (antes → después), cuántos quedan igual y las filas con errores (esas no se aplican; el resto sí).
+3. Avisos: un precio en 0 (deja de venderse) o que cambia más de 50 %. Si hay avisos, hay que marcar la casilla de confirmación.
+4. **Aplicar cambios** escribe exactamente lo que se mostró, una sola vez. La vista previa vence a los 30 minutos; después hay que subir el archivo de nuevo.
+5. Cada cambio queda en el historial del producto (quién, cuándo, «Importación CSV») con un enlace a la importación.
+
+### Productos que no están en el archivo
+
+**No se tocan**: no se desactivan ni cambian su stock. Para dejar de vender un producto, desmarcá **Se vende en la web** en el panel o poné el stock en 0. La columna `activo` del CSV exportado es solo informativa y la importación la ignora.
+
+### Exportar
+
+- **Precios y stock → Exportar CSV**: todos los productos con precio, stock, reservado y disponible. Se puede editar en Excel y volver a importar tal cual.
+- **Pedidos → Exportar pedidos a CSV**: pedidos de un rango de hasta 90 días. **Tiene nombre y teléfono de los clientes**: guardalo en un lugar seguro y borralo cuando ya no haga falta.
+
+Las celdas que empiezan con `=`, `+`, `-` o `@` salen con un apóstrofo adelante para que Excel no las ejecute como fórmula; la importación lo saca.
