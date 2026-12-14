@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { useCart } from "./CartProvider";
 import type { CartQuote } from "@/lib/cart/schema";
@@ -8,6 +9,7 @@ import { findNeighborhood } from "@/lib/checkout/delivery-area";
 import { customerSchemaFor, formatAddress, type Customer, type CustomerInput } from "@/lib/checkout/schema";
 import { computeTotals } from "@/lib/checkout/totals";
 import { formatPrice, whatsappUrl } from "@/lib/format";
+import { LEGAL_PATHS, REVOCATION_DAYS } from "@/lib/legal/content";
 
 interface Props {
   quote: CartQuote | null;
@@ -341,6 +343,25 @@ export default function CheckoutForm({ quote, settings, onlinePayment }: Props) 
             {payError}
           </p>
         )}
+        {/* Información previa a la compra: el derecho de arrepentimiento va destacado (art. 1111 CCyC). */}
+        <p className="text-sm">
+          Al hacer el pedido aceptás los{" "}
+          <Link href={LEGAL_PATHS.terms} target="_blank" className="font-bold underline">
+            Términos y condiciones
+          </Link>{" "}
+          y la{" "}
+          <Link href={LEGAL_PATHS.privacy} target="_blank" className="font-bold underline">
+            Política de privacidad
+          </Link>
+          .{" "}
+          <strong>
+            Tenés {REVOCATION_DAYS} días corridos para arrepentirte de la compra, sin costo, con el{" "}
+            <Link href={LEGAL_PATHS.revocation} target="_blank" className="underline">
+              Botón de arrepentimiento
+            </Link>
+            .
+          </strong>
+        </p>
         {canPayOnline && (
           <button type="submit" name="intent" value="mercadopago" className="btn-primary w-full" disabled={paying}>
             {paying ? "Abriendo Mercado Pago…" : "Pagar con Mercado Pago"}

@@ -1,8 +1,10 @@
+import Link from "next/link";
 import type { SiteSettings } from "@/lib/catalog/types";
 import { formatPrice } from "@/lib/format";
+import { LEGAL_PATHS, REVOCATION_DAYS } from "@/lib/legal/content";
 
 export default function Faq({ settings }: { settings: SiteSettings }) {
-  const items: { q: string; a: string }[] = [
+  const items: { q: string; a: React.ReactNode }[] = [
     {
       q: "¿Cómo compro?",
       a: "Agregá los productos al carrito, completá tus datos y mandanos el pedido por WhatsApp. Te confirmamos disponibilidad y cómo pagar.",
@@ -25,7 +27,29 @@ export default function Faq({ settings }: { settings: SiteSettings }) {
     },
     {
       q: "¿Qué hacen con mis datos?",
-      a: "Usamos tu nombre, teléfono y dirección solo para preparar y entregar tu pedido. No los compartimos con nadie.",
+      a: (
+        <>
+          Usamos tu nombre, teléfono y dirección solo para preparar, cobrar y entregar tu pedido. No los vendemos ni los
+          usamos para publicidad; solo pasan por los servicios que necesitamos para eso, como Mercado Pago si pagás
+          online. Más detalle en la{" "}
+          <Link href={LEGAL_PATHS.privacy} className="font-bold underline">
+            política de privacidad
+          </Link>
+          .
+        </>
+      ),
+    },
+    {
+      q: "¿Me puedo arrepentir de una compra?",
+      a: (
+        <>
+          Sí, tenés {REVOCATION_DAYS} días corridos desde que recibís el pedido, sin costo. Usá el{" "}
+          <Link href={LEGAL_PATHS.revocation} className="font-bold underline">
+            Botón de arrepentimiento
+          </Link>
+          . No corresponde para productos perecederos o que ya abriste o consumiste.
+        </>
+      ),
     },
   ];
 
