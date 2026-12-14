@@ -26,6 +26,13 @@ function Reference({ source, reference }: { source: string; reference: string | 
       </Link>
     );
   }
+  if (source === "csv" && ORDER_ID.test(reference)) {
+    return (
+      <Link href={`/admin/productos/importar?lote=${reference}`} className="underline">
+        Ver importación
+      </Link>
+    );
+  }
   return null;
 }
 

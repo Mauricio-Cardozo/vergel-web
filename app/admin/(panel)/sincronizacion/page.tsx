@@ -14,6 +14,7 @@ const OPERATIONS: Record<string, string> = {
   "late-payment": "Pago fuera de término",
   "payment-reversed": "Devolución o contracargo",
   "sale-shortfall": "Venta con más de lo cargado",
+  "import-csv": "Importación de CSV",
 };
 
 const filterSchema = z.object({ solo: z.literal("errores").optional().catch(undefined) });

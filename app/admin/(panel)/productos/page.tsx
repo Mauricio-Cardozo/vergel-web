@@ -70,6 +70,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     <section>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-4xl">Precios y stock</h1>
+        <Link href="/admin/productos/importar" className="btn-secondary">
+          Importar CSV
+        </Link>
       </div>
       <p className="mt-2 max-w-3xl text-ink-soft">
         Mientras el sistema de gestión no tenga API, la tienda vende con estos precios y este stock. Disponible es el

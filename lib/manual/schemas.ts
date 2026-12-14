@@ -126,3 +126,38 @@ export const productListQuerySchema = z.object({
   q: z.string().trim().max(60).optional().catch(undefined),
   filtro: z.enum(PRODUCT_FILTERS).optional().catch(undefined),
 });
+
+/** 1 MB: deja margen bajo el límite de 1 MB del cuerpo de las Server Actions. */
+export const MAX_IMPORT_BYTES = 1_000_000;
+
+// Los navegadores informan el tipo de un .csv de varias formas (Windows con
+// Excel dice application/vnd.ms-excel; a veces no dice nada).
+const CSV_TYPES = [
+  "",
+  "text/csv",
+  "text/plain",
+  "text/x-csv",
+  "application/csv",
+  "application/x-csv",
+  "application/vnd.ms-excel",
+  "text/comma-separated-values",
+];
+
+/** Archivo subido para importar: un .csv de hasta 1 MB. El contenido se revisa después. */
+export const csvUploadSchema = z
+  .instanceof(File, { message: "Elegí un archivo CSV." })
+  .refine((f) => f.size > 0, "El archivo está vacío.")
+  .refine((f) => f.size <= MAX_IMPORT_BYTES, "El archivo pesa más de 1 MB. Dividilo en partes.")
+  .refine(
+    (f) => /\.csv$/i.test(f.name) && CSV_TYPES.includes(f.type.toLowerCase()),
+    "Tiene que ser un archivo .csv (en Excel: Archivo → Guardar como → CSV UTF-8).",
+  );
+
+/** Formulario de "Aplicar cambios". */
+export const applyImportSchema = z.object({
+  lote: batchIdSchema,
+  confirmar: z
+    .string()
+    .nullable()
+    .transform((v) => v === "on"),
+});
