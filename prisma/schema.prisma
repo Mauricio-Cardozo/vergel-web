@@ -129,3 +129,64 @@ model RateLimitBucket {
 
   @@index([expiresAt])
 }
+
+// ── Panel /admin: cuentas, sesiones y auditoría ──────────────────────────
+
+enum AdminRole {
+  OWNER // dueño: además maneja usuarios y ve el registro
+  STAFF // empleado: usa el panel
+}
+
+model AdminUser {
+  id               String         @id @default(cuid())
+  // Siempre en minúsculas: "Ana" y "ana" son la misma cuenta.
+  username         String         @unique
+  displayName      String
+  // scrypt$N$r$p$sal$hash (base64). Nunca la contraseña.
+  passwordHash     String
+  role             AdminRole      @default(STAFF)
+  // Las cuentas no se borran: se desactivan y su historial queda.
+  active           Boolean        @default(true)
+  // Bloqueo por cuenta: 5 fallos seguidos la traban 15 minutos.
+  failedLoginCount Int            @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  sessions         AdminSession[]
+  auditLogs        AuditLog[]
+}
+
+model AdminSession {
+  // sha256 (hex) del token de la cookie: con una copia de la base no se puede entrar.
+  id         String    @id
+  userId     String
+  user       AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  lastSeenAt DateTime  @default(now())
+  revokedAt  DateTime?
+  // Navegador y sistema ("Chrome en Android"). Sin IP.
+  userAgent  String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id        String     @id @default(cuid())
+  userId    String?
+  user      AdminUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  // Copia del usuario al momento del hecho (en un login fallido, el que se intentó).
+  username  String
+  action    String
+  entity    String
+  entityId  String?
+  // Detalle sin contraseñas, tokens ni datos personales.
+  detail    Json?
+  createdAt DateTime   @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([entity, entityId])
+}

@@ -154,3 +154,61 @@ Están en `next.config.ts`:
 3. Probalo en una vista previa con la consola del navegador abierta: cada bloqueo aparece como `Refused to load…` o `Refused to connect…` con la directiva que falta.
 
 En las vistas previas, la barra de Vercel (`vercel.live`) o el panel de Netlify quedan bloqueados por la CSP; no afecta al sitio.
+
+## Panel /admin: cuentas, sesiones y registro
+
+Cada persona entra con su usuario y su contraseña. Ya no hay una contraseña compartida.
+
+### Crear la primera cuenta después de desplegar
+
+1. Aplicá el esquema de Prisma a la base. Las tablas nuevas son `AdminUser`, `AdminSession` y `AuditLog`.
+2. Cargá `ADMIN_PASSWORD` en Vercel. Ahora es la **clave de instalación**: 12 caracteres o más, por ejemplo `openssl rand -base64 24`. Después volvé a desplegar.
+3. Entrá a `https://<dominio>/admin/login`. Mientras no haya ninguna cuenta, aparece **Crear la primera cuenta**: poné la clave de instalación, tu usuario, tu nombre y una contraseña de 12 caracteres o más. Esa cuenta es de dueño y entra directo.
+4. Cuando ya existe una cuenta, el formulario desaparece y el servidor rechaza cualquier otro intento de instalación. Si dos personas lo intentan a la vez, se crea una sola cuenta (lo asegura un candado `pg_advisory_xact_lock`). La clave de instalación ya no se usa y la podés borrar.
+
+### Sumar a alguien del local
+
+En **Usuarios** (solo para dueños), **Crear una cuenta** pide usuario, nombre, rol y una contraseña inicial. Pasásela en privado: la persona la cambia en **Cuenta**.
+
+- **Empleado**: usa el panel, pero no entra a Usuarios ni a Registro.
+- **Dueño**: además crea, edita y desactiva cuentas, pone contraseñas nuevas, cierra sesiones y ve el registro.
+- Las cuentas no se borran. Se desactivan, lo que corta sus sesiones en el acto, y se pueden reactivar.
+- Nadie puede desactivarse ni quitarse el rol de dueño a sí mismo, y siempre queda al menos un dueño activo. Conviene tener dos dueños, por si uno pierde la contraseña.
+
+### Contraseñas y sesiones
+
+- Las contraseñas se guardan con scrypt (N=2^15, r=8, p=3) y una sal al azar de 16 bytes. Tienen que tener 12 caracteres o más.
+- Hay un límite de 5 intentos por IP cada 15 minutos (en memoria de cada instancia). Además, 5 fallos seguidos traban la cuenta 15 minutos. El mensaje es siempre "Usuario o contraseña incorrectos." o "Demasiados intentos, probá en unos minutos.": no dice si el usuario existe.
+- La sesión va en la cookie `vergel_admin`: 32 bytes al azar, `httpOnly`, `secure` en producción, `SameSite=Strict` y solo para `/admin`. La base guarda el sha256 del token, nunca el token. Dura 8 horas y se cierra sola tras 2 horas sin uso.
+- **Salir** cierra la sesión en la base, así que una cookie copiada deja de servir. Cambiar la contraseña cierra las otras sesiones de esa cuenta. Un dueño puede cerrar cualquier sesión desde Usuarios, por ejemplo la de un celular perdido.
+- Si un dueño pierde la contraseña, otro dueño le pone una nueva desde Usuarios. Si no hay otro dueño, alguien con acceso a la base puede pasar a dueño otra cuenta (`UPDATE "AdminUser" SET role = 'OWNER' WHERE username = '<usuario>';`). Si no queda ninguna, se borran las cuentas (`DELETE FROM "AdminUser";`, el registro queda) y se vuelve a crear la primera con la clave de instalación.
+
+### Qué guarda el registro
+
+**Registro** (solo para dueños) muestra lo último, de a 50 por página:
+
+- Entradas, salidas e intentos fallidos. De los fallidos guarda el motivo y el usuario que se intentó, solo si tiene forma de usuario: si alguien escribe la contraseña en ese campo, no queda guardada.
+- La creación de la primera cuenta.
+- Cuentas creadas, editadas (nombre o rol), desactivadas y reactivadas.
+- Contraseñas cambiadas por su dueño o puestas por un dueño.
+- Sesiones cerradas por un dueño.
+
+No guarda contraseñas, tokens, IP ni datos de clientes. De la sesión guarda solo el navegador y el sistema (por ejemplo "Chrome en Android").
+
+Para registrar cambios de otras partes del panel, usá `recordAudit(tx, { actor, action, entity, entityId, detail })` de `lib/admin/audit.ts` dentro de la misma transacción del cambio. `actor` es lo que devuelve `requireAdmin()`, y `action` sigue la forma `entidad.verbo` (por ejemplo `product.price_update`).
+
+### Variables
+
+- `ADMIN_SESSION_SECRET` ya no hace falta: borrala de Vercel. Si queda cargada, se ignora.
+- `ADMIN_PASSWORD` es ahora la clave de instalación: solo sirve mientras no haya ninguna cuenta.
+
+### Pruebas con base real
+
+`test/integration/admin.test.ts` cubre:
+
+- La primera cuenta se crea una sola vez, también con tres intentos simultáneos.
+- El login y el bloqueo después de 5 fallos, también con 10 intentos en paralelo.
+- El rechazo de sesiones cerradas, vencidas, sin uso y de cuentas desactivadas.
+- El último dueño activo.
+- El cambio de contraseña propio y el que hace un dueño.
+- Que el registro no guarde contraseñas ni tokens.
