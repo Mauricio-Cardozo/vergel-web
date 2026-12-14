@@ -1,5 +1,6 @@
 import "server-only";
-import { clientIp, rateLimit } from "./rate-limit";
+import { clientIp, rateLimitSubject } from "./client-ip";
+import { rateLimit } from "./rate-limit";
 
 /** Respuesta de error genérica: el detalle queda en los logs del servidor. */
 export function errorResponse(status: number, message: string, headers?: HeadersInit): Response {
@@ -7,7 +8,7 @@ export function errorResponse(status: number, message: string, headers?: Headers
 }
 
 export function limitByIp(request: Request, scope: string, limit: number, windowMs = 60_000): Response | null {
-  const result = rateLimit(`${scope}:${clientIp(request.headers)}`, limit, windowMs);
+  const result = rateLimit(`${scope}:${rateLimitSubject(clientIp(request.headers))}`, limit, windowMs);
   if (result.ok) return null;
   return errorResponse(429, "Demasiados pedidos. Probá de nuevo en un rato.", {
     "Retry-After": String(result.retryAfterSeconds),

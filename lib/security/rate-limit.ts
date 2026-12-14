@@ -1,8 +1,10 @@
 import "server-only";
 
+export { clientIp } from "./client-ip";
+
 // Límite de pedidos por IP en memoria (ventana deslizante).
-// En Vercel cada instancia tiene su propia memoria, así que es un freno
-// básico; para algo estricto hay que moverlo a Redis o al firewall.
+// Cada instancia tiene su propia memoria, así que es un freno básico; para
+// algo estricto hay que moverlo a la base o al firewall de la plataforma.
 
 const buckets = new Map<string, number[]>();
 
@@ -22,8 +24,4 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
   buckets.set(key, recent);
   if (buckets.size > 10_000) buckets.clear();
   return { ok: true, retryAfterSeconds: 0 };
-}
-
-export function clientIp(headers: Headers): string {
-  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip") || "desconocida";
 }
