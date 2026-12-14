@@ -19,6 +19,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         <Link href="/admin/sincronizacion" className="btn-secondary">
           Sincronización
         </Link>
+        <Link href="/admin/productos" className="btn-secondary">Precios y stock</Link>
         <form action={logout}>
           <button type="submit" className="btn-secondary">
             Salir
