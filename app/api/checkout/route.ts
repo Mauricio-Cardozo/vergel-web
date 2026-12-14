@@ -1,6 +1,7 @@
 import { checkoutRequestSchema } from "@/lib/checkout/request";
 import { CheckoutError, createOrder } from "@/lib/orders/create";
 import { isOnlinePaymentEnabled } from "@/lib/payments/config";
+import { clientIp } from "@/lib/security/client-ip";
 import { errorResponse, limitByIpShared, readJson } from "@/lib/security/http";
 import type { RateLimitRule } from "@/lib/security/rate-limit";
 
@@ -10,6 +11,7 @@ const STATUS: Record<CheckoutError["code"], number> = {
   unconfirmed: 503,
   shipping: 422,
   payment: 502,
+  too_many_orders: 429,
 };
 
 // Intentos por IP, compartidos entre instancias. Una persona hace 1 a 3 intentos
@@ -35,11 +37,16 @@ export async function POST(request: Request) {
   if (!parsed.success) return errorResponse(400, "Revisá los datos del pedido.");
 
   try {
-    const result = await createOrder(parsed.data);
+    const result = await createOrder(parsed.data, { ip: clientIp(request.headers) });
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof CheckoutError) {
-      return Response.json({ error: error.message, code: error.code, quote: error.quote }, { status: STATUS[error.code] });
+      const headers: Record<string, string> = {};
+      if (error.retryAfterSeconds) headers["Retry-After"] = String(error.retryAfterSeconds);
+      return Response.json(
+        { error: error.message, code: error.code, quote: error.quote },
+        { status: STATUS[error.code], headers },
+      );
     }
     console.error("[checkout] error inesperado:", error instanceof Error ? error.message : "error");
     return errorResponse(500, "No pudimos crear el pedido. Probá de nuevo en unos minutos.");
