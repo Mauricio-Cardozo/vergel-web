@@ -14,7 +14,14 @@ import { useCartQuote } from "./useCartQuote";
 interface Props {
   settings: Pick<
     SiteSettings,
-    "whatsapp" | "shippingZone" | "shippingCost" | "freeShippingThreshold" | "openingHours" | "address" | "businessName"
+    | "whatsapp"
+    | "deliveryArea"
+    | "deliveryNeighborhoods"
+    | "shippingCost"
+    | "freeShippingThreshold"
+    | "openingHours"
+    | "address"
+    | "businessName"
   >;
   onlinePayment: boolean;
 }

@@ -25,6 +25,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       </a>,
     ],
     ["Entrega", order.deliveryMethod === "DELIVERY" ? `Envío a ${order.deliveryAddress ?? "—"}` : "Retira en el local"],
+    ...(order.deliveryMethod === "DELIVERY"
+      ? ([["Barrio", order.deliveryNeighborhood ?? "—"]] as [string, React.ReactNode][])
+      : []),
     ["Nota", order.deliveryNotes ?? "—"],
     ["Pagado", order.paidAt ? formatDate(order.paidAt) : "—"],
     ["Pago de Mercado Pago", order.mpPaymentId ?? "—"],

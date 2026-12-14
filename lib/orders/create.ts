@@ -3,7 +3,14 @@ import { getSiteSettings } from "@/lib/catalog";
 import { quoteCart } from "@/lib/cart/quote";
 import type { CartQuote } from "@/lib/cart/schema";
 import { computeTotals } from "@/lib/checkout/totals";
-import { formatAddress, type Customer } from "@/lib/checkout/schema";
+import { findNeighborhood, type DeliveryArea } from "@/lib/checkout/delivery-area";
+import {
+  DELIVERY_AREA_FIELDS,
+  customerSchemaFor,
+  deliveryAreaMessage,
+  formatAddress,
+  type Customer,
+} from "@/lib/checkout/schema";
 import type { CheckoutRequest } from "@/lib/checkout/request";
 import { requireDb } from "@/lib/db";
 import { getErp, withTimeout } from "@/lib/erp";
@@ -28,6 +35,7 @@ export type CheckoutErrorCode =
   | "out_of_stock"
   | "unconfirmed"
   | "shipping"
+  | "delivery_area"
   | "payment"
   | "too_many_orders";
 
@@ -86,6 +94,20 @@ export async function guardPendingOrders(tx: Prisma.TransactionClient, phone: st
   await assertPendingBelowLimit(tx, phone, now);
 }
 
+
+/**
+ * Revisa la zona de envíos con la configuración que lee el servidor (nunca con la
+ * lista que mandó el navegador). Devuelve el barrio tal como figura en la lista.
+ */
+function checkDeliveryArea(customer: Customer, area: DeliveryArea): string | null {
+  if (customer.deliveryMethod !== "DELIVERY") return null;
+  const parsed = customerSchemaFor(area).safeParse(customer);
+  if (!parsed.success && parsed.error.issues.some((i) => DELIVERY_AREA_FIELDS.includes(i.path[0]))) {
+    throw new CheckoutError("delivery_area", deliveryAreaMessage(area));
+  }
+  return findNeighborhood(area.neighborhoods, customer.deliveryNeighborhood);
+}
+
 export async function createOrder(
   { lines, customer }: CheckoutRequest,
   { ip }: { ip?: string } = {},
@@ -96,6 +118,13 @@ export async function createOrder(
   // 0. Si el teléfono ya tiene pedidos impagos de sobra, se corta antes de consultar nada.
   await assertPendingBelowLimit(db, phone, new Date());
 
+  // 0. Zona de envíos, con la configuración que lee el servidor.
+  const settings = await getSiteSettings();
+  const deliveryNeighborhood = checkDeliveryArea(customer, {
+    name: settings.deliveryArea,
+    neighborhoods: settings.deliveryNeighborhoods,
+  });
+
   // 1. Precios y stock recalculados en el servidor.
   const quote = await quoteCart(lines);
   const changed = quote.unavailable.length > 0 || quote.lines.some((l) => l.quantity !== l.requestedQuantity);
@@ -104,7 +133,6 @@ export async function createOrder(
     throw new CheckoutError("unconfirmed", "Ahora no podemos confirmar el stock. Probá en unos minutos o pedí por WhatsApp.");
   }
 
-  const settings = await getSiteSettings();
   const totals = computeTotals({
     lines: quote.lines,
     deliveryMethod: customer.deliveryMethod,
@@ -151,6 +179,7 @@ export async function createOrder(
           customerPhone: customer.phone,
           deliveryMethod: customer.deliveryMethod,
           deliveryAddress: formatAddress(customer as Customer),
+          deliveryNeighborhood,
           deliveryNotes: customer.notes || null,
           subtotal: totals.subtotal,
           shippingCost: totals.shippingCost,

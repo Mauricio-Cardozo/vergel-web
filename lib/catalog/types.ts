@@ -54,8 +54,17 @@ export interface SiteSettings {
   whatsapp: string | null;
   email: string | null;
   instagram: string | null;
+  /** Datos del vendedor para los legales. null: se muestra "Dato a completar". */
+  legalName: string | null;
+  /** Con guiones: 30-12345678-9. */
+  cuit: string | null;
+  taxCondition: string | null;
+  legalAddress: string | null;
   openingHours: OpeningHours[];
-  shippingZone: string | null;
+  /** Zona donde se hacen envíos a domicilio. Nunca vacía (si falta en Sanity, "Corrientes Capital"). */
+  deliveryArea: string;
+  /** Barrios con envío. Vacío: no se pide barrio. */
+  deliveryNeighborhoods: string[];
   shippingCost: number | null;
   freeShippingThreshold: number | null;
   heroTitle: string;

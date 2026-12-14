@@ -212,3 +212,13 @@ Para registrar cambios de otras partes del panel, usá `recordAudit(tx, { actor,
 - El último dueño activo.
 - El cambio de contraseña propio y el que hace un dueño.
 - Que el registro no guarde contraseñas ni tokens.
+
+## Envíos y legales
+
+- **Zona de envíos**: en Sanity, Configuración del sitio → Envíos → "Zona de envíos" (por defecto "Corrientes
+  Capital") y "Barrios con envío" (opcional). Si hay barrios cargados, el checkout obliga a elegir uno de la lista y
+  el servidor lo vuelve a validar; si un pedido no cumple, `/api/checkout` responde 422 con `code: "delivery_area"`.
+- **Datos legales**: Configuración del sitio → Datos legales (razón social, CUIT, condición frente al IVA, domicilio
+  legal, correo). Lo vacío aparece como "Dato a completar" en el sitio.
+- **Arrepentimientos**: llegan a `/admin/arrepentimientos`. Hay que contactar a la persona y confirmar el código
+  dentro de las 24 horas, y después "Marcar resuelto". Detalle y fuentes en `docs/LEGALES.md`.
