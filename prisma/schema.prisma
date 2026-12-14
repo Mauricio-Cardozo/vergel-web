@@ -43,6 +43,8 @@ model Order {
   customerEmail        String?
   deliveryMethod       DeliveryMethod
   deliveryAddress      String?
+  // Barrio tal como figura en la lista del local (solo envíos y solo si hay lista).
+  deliveryNeighborhood String?
   deliveryNotes        String?
   subtotal             Decimal        @db.Decimal(12, 2)
   shippingCost         Decimal        @db.Decimal(12, 2)
@@ -116,4 +118,165 @@ model SyncLog {
 
   @@index([createdAt])
   @@index([status, createdAt])
+}
+
+// Límite de pedidos compartido entre instancias (ventana fija por clave).
+// La clave es "<alcance>:<HMAC de la IP>": nunca se guarda la IP en claro.
+// La tarea programada borra las filas vencidas.
+model RateLimitBucket {
+  key         String   @id
+  windowStart DateTime
+  count       Int
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
+
+// ── Panel /admin: cuentas, sesiones y auditoría ──────────────────────────
+
+enum AdminRole {
+  OWNER // dueño: además maneja usuarios y ve el registro
+  STAFF // empleado: usa el panel
+}
+
+model AdminUser {
+  id               String         @id @default(cuid())
+  // Siempre en minúsculas: "Ana" y "ana" son la misma cuenta.
+  username         String         @unique
+  displayName      String
+  // scrypt$N$r$p$sal$hash (base64). Nunca la contraseña.
+  passwordHash     String
+  role             AdminRole      @default(STAFF)
+  // Las cuentas no se borran: se desactivan y su historial queda.
+  active           Boolean        @default(true)
+  // Bloqueo por cuenta: 5 fallos seguidos la traban 15 minutos.
+  failedLoginCount Int            @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  sessions         AdminSession[]
+  auditLogs        AuditLog[]
+}
+
+model AdminSession {
+  // sha256 (hex) del token de la cookie: con una copia de la base no se puede entrar.
+  id         String    @id
+  userId     String
+  user       AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  lastSeenAt DateTime  @default(now())
+  revokedAt  DateTime?
+  // Navegador y sistema ("Chrome en Android"). Sin IP.
+  userAgent  String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id        String     @id @default(cuid())
+  userId    String?
+  user      AdminUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  // Copia del usuario al momento del hecho (en un login fallido, el que se intentó).
+  username  String
+  action    String
+  entity    String
+  entityId  String?
+  // Detalle sin contraseñas, tokens ni datos personales.
+  detail    Json?
+  createdAt DateTime   @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([entity, entityId])
+}
+
+enum RevocationStatus {
+  NUEVA
+  RESUELTA
+}
+
+// Pedidos hechos con el "Botón de arrepentimiento" (Disposición SSDCyLC 954/2025).
+// El código se muestra al instante y sirve para seguir el trámite. El número de
+// pedido es el que escribió la persona: no se valida contra los pedidos para no
+// revelar cuáles existen (puede ser una compra por WhatsApp, sin número).
+model RevocationRequest {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  orderNumber Int?
+  name        String
+  // Teléfono o correo, el que haya dejado la persona.
+  contact     String
+  message     String?
+  status      RevocationStatus @default(NUEVA)
+  createdAt   DateTime         @default(now())
+  resolvedAt  DateTime?
+
+  @@index([status, createdAt])
+}
+
+// Precio y stock que carga el local (panel o CSV) mientras el sistema de
+// gestión no tenga API. Es la fuente de verdad con ERP_MODE=manual.
+model ManualProduct {
+  sku       String   @id
+  name      String
+  price     Decimal  @db.Decimal(12, 2)
+  // Precio anterior, tachado en la web. Null: sin oferta.
+  listPrice Decimal? @db.Decimal(12, 2)
+  // Decimal para poder vender a granel (kilos).
+  stock     Decimal  @db.Decimal(12, 3)
+  unit      String   @default("unidad")
+  // false: queda guardado, pero no se vende en la web.
+  active    Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+  updatedBy String
+}
+
+// Historial de cambios de cada producto manual. Se escribe en la misma
+// transacción que el cambio. Sin relación con ManualProduct: el historial no
+// se borra aunque cambie el producto.
+model ProductChange {
+  id        String   @id @default(cuid())
+  sku       String
+  // price | listPrice | stock | active | name | unit
+  field     String
+  oldValue  String?
+  newValue  String?
+  // panel | csv | venta-web
+  source    String
+  actor     String
+  // Pedido (venta-web) o lote de importación (csv) que originó el cambio.
+  reference String?
+  // Aclaración, por ejemplo cuando una venta dejó el stock en 0.
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([sku, createdAt])
+  @@index([createdAt])
+}
+
+// Ventas web ya descontadas del stock manual: con esta fila, reintentar la
+// misma venta no descuenta dos veces.
+model ManualSale {
+  orderId   String   @id
+  createdAt DateTime @default(now())
+}
+
+// Importación de CSV en dos pasos: la vista previa guarda el lote y "Aplicar
+// cambios" lo aplica una sola vez, antes de que venza.
+model ImportBatch {
+  id        String    @id @default(cuid())
+  createdBy String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  appliedAt DateTime?
+  appliedBy String?
+  fileName  String
+  // Lo que se aplica (validado) y lo que se mostró en la vista previa.
+  payload   Json
+  summary   Json
+
+  @@index([createdAt])
 }

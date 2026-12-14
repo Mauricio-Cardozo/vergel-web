@@ -1,7 +1,10 @@
 import { Clock, Instagram, MapPin, MessageCircle } from "lucide-react";
 import Otter from "@/components/brand/Otter";
 import type { SiteSettings } from "@/lib/catalog/types";
+import Link from "next/link";
+import LegalValue from "@/components/legal/LegalValue";
 import { whatsappUrl } from "@/lib/format";
+import { CONSUMER_COMPLAINTS_URL, LEGAL_PATHS } from "@/lib/legal/content";
 
 export default function SiteFooter({ settings }: { settings: SiteSettings }) {
   const year = new Date().getFullYear();
@@ -77,22 +80,55 @@ export default function SiteFooter({ settings }: { settings: SiteSettings }) {
                 </a>
               </li>
             )}
-            <li>
-              <a
-                href="https://www.argentina.gob.ar/produccion/defensadelconsumidor"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center underline underline-offset-4"
-              >
-                Defensa de las y los consumidores
-              </a>
-            </li>
           </ul>
         </div>
       </div>
-      <p className="border-t border-kraft/30 px-4 py-4 text-center text-sm">
-        © {year} {settings.businessName}. Corrientes, Argentina.
-      </p>
+      <div className="border-t border-kraft/30">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 md:flex-row md:items-center md:justify-between">
+          <nav aria-label="Legales">
+            <ul className="flex flex-wrap items-center gap-x-4">
+              <li>
+                <Link
+                  href={LEGAL_PATHS.terms}
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                >
+                  Términos y condiciones
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href={LEGAL_PATHS.privacy}
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                >
+                  Política de privacidad
+                </Link>
+              </li>
+              <li>
+                <a
+                  href={CONSUMER_COMPLAINTS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                >
+                  Defensa del Consumidor
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <Link
+            href={LEGAL_PATHS.revocation}
+            className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-kraft bg-mustard px-5 font-bold text-ink"
+          >
+            Botón de arrepentimiento
+          </Link>
+        </div>
+        {/* Identificación del vendedor (Res. SCI 270/2020): lo que falta se marca, nunca se inventa. */}
+        <p className="mx-auto max-w-6xl px-4 pb-6 text-sm">
+          © {year} {settings.businessName}. Razón social: <LegalValue value={settings.legalName} /> · CUIT:{" "}
+          <LegalValue value={settings.cuit} /> · {settings.taxCondition ?? <LegalValue value={null} />} · Domicilio
+          legal: <LegalValue value={settings.legalAddress} /> · Corrientes, Argentina.
+        </p>
+      </div>
     </footer>
   );
 }

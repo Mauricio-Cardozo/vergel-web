@@ -1,4 +1,4 @@
-import type { OrderStatus } from "@/lib/generated/prisma/enums";
+import type { AdminRole, OrderStatus } from "@/lib/generated/prisma/enums";
 
 const dateFormat = new Intl.DateTimeFormat("es-AR", {
   dateStyle: "short",
@@ -20,4 +20,9 @@ export const STATUS_CLASS: Record<OrderStatus, string> = {
   PAID: "bg-olive-soft",
   EXPIRED: "bg-kraft-dark",
   CANCELLED: "bg-alert-soft",
+};
+
+export const ROLE_LABEL: Record<AdminRole, string> = {
+  OWNER: "Dueño",
+  STAFF: "Empleado",
 };

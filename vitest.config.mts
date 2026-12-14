@@ -12,5 +12,8 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
+    // Con base real todas las pruebas comparten la misma base y la vacían
+    // antes de cada caso: los archivos corren de a uno para no pisarse.
+    fileParallelism: !process.env.TEST_DATABASE_URL,
   },
 });

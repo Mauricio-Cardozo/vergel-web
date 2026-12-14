@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "lib/generated/**",
+    // Copias de trabajo de otras ramas.
+    ".worktrees/**",
   ]),
 ]);
 

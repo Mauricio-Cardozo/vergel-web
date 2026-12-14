@@ -1,4 +1,6 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { DEFAULT_DELIVERY_AREA, NEIGHBORHOOD_MAX_LENGTH } from "../../lib/checkout/delivery-area";
+import { isValidCuit } from "../../lib/legal/cuit";
 
 // Documento único con los datos del negocio. Nada de esto va escrito en el código.
 export const SITE_SETTINGS_ID = "siteSettings";
@@ -10,6 +12,7 @@ export const siteSettingsSchema = defineType({
   groups: [
     { name: "negocio", title: "Negocio", default: true },
     { name: "envios", title: "Envíos" },
+    { name: "legales", title: "Datos legales" },
     { name: "portada", title: "Portada" },
   ],
   fields: [
@@ -52,10 +55,49 @@ export const siteSettingsSchema = defineType({
     }),
     defineField({
       name: "email",
-      title: "Correo",
+      title: "Correo de contacto",
+      description:
+        "Se muestra en los términos y en la política de privacidad para consultas, reclamos, arrepentimientos y pedidos sobre datos personales.",
       type: "string",
-      group: "negocio",
+      group: ["negocio", "legales"],
       validation: (rule) => rule.email(),
+    }),
+    // Datos del vendedor que la ley pide mostrar en el sitio. Si falta alguno, las
+    // páginas legales muestran "Dato a completar": nunca se inventan.
+    defineField({
+      name: "legalName",
+      title: "Razón social",
+      description: "Nombre legal del titular del comercio (persona o sociedad), como figura en ARCA.",
+      type: "string",
+      group: "legales",
+      validation: (rule) => rule.max(120),
+    }),
+    defineField({
+      name: "cuit",
+      title: "CUIT",
+      description: "11 números, con o sin guiones.",
+      type: "string",
+      group: "legales",
+      validation: (rule) =>
+        rule.custom((value) =>
+          !value || isValidCuit(value) ? true : "Revisá el CUIT: tiene que tener 11 números y el dígito verificador correcto.",
+        ),
+    }),
+    defineField({
+      name: "taxCondition",
+      title: "Condición frente al IVA",
+      type: "string",
+      group: "legales",
+      initialValue: "Responsable inscripto",
+      options: { list: ["Responsable inscripto", "Responsable monotributo", "Exento"] },
+    }),
+    defineField({
+      name: "legalAddress",
+      title: "Domicilio legal",
+      description: "Domicilio fiscal o legal del titular. Puede ser distinto del local.",
+      type: "string",
+      group: "legales",
+      validation: (rule) => rule.max(160),
     }),
     defineField({
       name: "instagram",
@@ -88,10 +130,40 @@ export const siteSettingsSchema = defineType({
       ],
     }),
     defineField({
-      name: "shippingZone",
-      title: "Zona de envío",
+      name: "deliveryArea",
+      title: "Zona de envíos",
+      description:
+        "Hasta dónde llegan los envíos a domicilio. En el carrito se muestra «Solo hacemos envíos dentro de …» y el cliente tiene que confirmarlo.",
       type: "string",
       group: "envios",
+      initialValue: DEFAULT_DELIVERY_AREA,
+      validation: (rule) => rule.required().max(60),
+    }),
+    defineField({
+      name: "deliveryNeighborhoods",
+      title: "Barrios con envío",
+      description:
+        "Opcional. Si cargás barrios, para pedir envío el cliente tiene que elegir uno de esta lista. Si la dejás vacía, no se pide barrio.",
+      type: "array",
+      group: "envios",
+      of: [
+        defineArrayMember({
+          type: "string",
+          validation: (rule) => rule.required().max(NEIGHBORHOOD_MAX_LENGTH),
+        }),
+      ],
+      options: { layout: "tags" },
+      validation: (rule) => rule.unique(),
+    }),
+    defineField({
+      name: "shippingZone",
+      title: "Zona de envío (campo viejo)",
+      description: "Ya no se usa: cargá la zona en «Zona de envíos».",
+      type: "string",
+      group: "envios",
+      deprecated: { reason: "Reemplazado por «Zona de envíos»." },
+      readOnly: true,
+      hidden: ({ value }) => !value,
     }),
     defineField({
       name: "shippingCost",

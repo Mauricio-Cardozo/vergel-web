@@ -6,11 +6,16 @@
   "whatsapp": "5493794010765",
   "email": null,
   "instagram": "vergel.almacen",
+  "legalName": null,
+  "cuit": null,
+  "taxCondition": "Responsable inscripto",
+  "legalAddress": null,
   "openingHours": [
     { "days": "Lunes a viernes", "hours": "9:30 a 14:00 y 17:30 a 20:30", "note": null },
     { "days": "Sábados", "hours": "A confirmar", "note": "a confirmar" }
   ],
-  "shippingZone": "Corrientes Capital",
+  "deliveryArea": "Corrientes Capital",
+  "deliveryNeighborhoods": [],
   "shippingCost": null,
   "freeShippingThreshold": 15000,
   "heroTitle": "Hola, vecindario",

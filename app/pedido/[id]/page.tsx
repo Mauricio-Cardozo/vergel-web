@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Otter from "@/components/brand/Otter";
 import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
+import { LEGAL_PATHS, REVOCATION_DAYS } from "@/lib/legal/content";
 import OrderStatusWatcher from "./OrderStatusWatcher";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +82,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </div>
         </dl>
       </div>
+
+      <p className="mt-6 text-center text-sm">
+        Tenés {REVOCATION_DAYS} días corridos desde que recibís el pedido para arrepentirte, sin costo. Usá el{" "}
+        <Link href={LEGAL_PATHS.revocation} className="font-bold underline">
+          Botón de arrepentimiento
+        </Link>{" "}
+        con tu número de pedido ({order.number}).
+      </p>
 
       <p className="mt-8 text-center">
         <Link href="/#productos" className="btn-secondary">
