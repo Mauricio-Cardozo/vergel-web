@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { quoteCart } from "@/lib/cart/quote";
 import { cartSchema } from "@/lib/cart/schema";
-import { errorResponse, limitByIp, readJson } from "@/lib/security/http";
+import { bodyErrorResponse, errorResponse, limitByIp, readJson } from "@/lib/security/http";
 
 const bodySchema = z.object({ lines: cartSchema });
 
@@ -13,8 +13,8 @@ export async function POST(request: Request) {
   let body: unknown;
   try {
     body = await readJson(request);
-  } catch {
-    return errorResponse(400, "Pedido inválido");
+  } catch (error) {
+    return bodyErrorResponse(error);
   }
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) return errorResponse(400, "Pedido inválido");

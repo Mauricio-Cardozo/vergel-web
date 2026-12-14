@@ -2,7 +2,7 @@ import { checkoutRequestSchema } from "@/lib/checkout/request";
 import { CheckoutError, createOrder } from "@/lib/orders/create";
 import { isOnlinePaymentEnabled } from "@/lib/payments/config";
 import { clientIp } from "@/lib/security/client-ip";
-import { errorResponse, limitByIpShared, readJson } from "@/lib/security/http";
+import { bodyErrorResponse, errorResponse, limitByIpShared, readJson, rejectCrossSite } from "@/lib/security/http";
 import type { RateLimitRule } from "@/lib/security/rate-limit";
 
 const STATUS: Record<CheckoutError["code"], number> = {
@@ -23,6 +23,9 @@ const CHECKOUT_LIMITS: RateLimitRule[] = [
 ];
 
 export async function POST(request: Request) {
+  // Otro sitio no puede crear pedidos (y apartar stock) desde el navegador de un visitante.
+  const crossSite = rejectCrossSite(request);
+  if (crossSite) return crossSite;
   const limited = await limitByIpShared(request, CHECKOUT_LIMITS);
   if (limited) return limited;
   if (!isOnlinePaymentEnabled()) return errorResponse(503, "El pago online todavía no está disponible.");
@@ -30,8 +33,8 @@ export async function POST(request: Request) {
   let body: unknown;
   try {
     body = await readJson(request);
-  } catch {
-    return errorResponse(400, "Pedido inválido");
+  } catch (error) {
+    return bodyErrorResponse(error);
   }
   const parsed = checkoutRequestSchema.safeParse(body);
   if (!parsed.success) return errorResponse(400, "Revisá los datos del pedido.");
