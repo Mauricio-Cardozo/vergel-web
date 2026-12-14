@@ -22,7 +22,8 @@ export async function POST(request: NextRequest) {
 
   let raw: unknown;
   try {
-    raw = await readJson(request);
+    // Aviso firmado de servidor a servidor: no se exige el Content-Type.
+    raw = await readJson(request, { anyContentType: true });
   } catch {
     return errorResponse(400, "Pedido inválido");
   }

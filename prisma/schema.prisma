@@ -117,3 +117,15 @@ model SyncLog {
   @@index([createdAt])
   @@index([status, createdAt])
 }
+
+// Límite de pedidos compartido entre instancias (ventana fija por clave).
+// La clave es "<alcance>:<HMAC de la IP>": nunca se guarda la IP en claro.
+// La tarea programada borra las filas vencidas.
+model RateLimitBucket {
+  key         String   @id
+  windowStart DateTime
+  count       Int
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}

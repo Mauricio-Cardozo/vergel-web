@@ -20,6 +20,13 @@ const schema = z.object({
   // Panel /admin: contraseña de al menos 12 caracteres y secreto para firmar la sesión.
   ADMIN_PASSWORD: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(12).optional()),
   ADMIN_SESSION_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32).optional()),
+  // Firma (HMAC) las claves del límite de pedidos guardado en la base, para no guardar IPs.
+  RATE_LIMIT_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32).optional()),
+  // Cabecera de la que se toma la IP del cliente (ej.: x-real-ip). Vacía: se elige según la plataforma.
+  TRUSTED_IP_HEADER: z.preprocess(
+    (v) => (v === "" ? undefined : typeof v === "string" ? v.trim().toLowerCase() : v),
+    z.string().regex(/^[a-z0-9-]{1,64}$/).optional(),
+  ),
 });
 
 const result = schema.safeParse(process.env);

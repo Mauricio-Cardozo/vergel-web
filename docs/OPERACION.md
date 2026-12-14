@@ -81,3 +81,76 @@ Mercado Pago solo manda avisos y vuelve a la tienda si `NEXT_PUBLIC_SITE_URL` es
 - Pago confirmado una sola vez.
 - Importe que no coincide.
 - Vencimiento de pedidos y pago que llega tarde.
+
+## Límites de pedidos, IP del cliente y cabeceras de seguridad
+
+### IP del cliente (`TRUSTED_IP_HEADER`)
+
+Los límites cuentan pedidos por IP. `X-Forwarded-For` y `X-Real-IP` los puede mandar cualquiera con el valor que quiera: en la demo de Netlify, 14 pedidos seguidos a `/api/checkout` con un `X-Forwarded-For` inventado distinto nunca recibieron un 429. Por eso `clientIp()` (`lib/security/client-ip.ts`) solo usa la cabecera que **pisa la plataforma** con la IP de la conexión, y la elige según dónde corre, porque la que pisa una plataforma se puede inventar en otra:
+
+| Dónde corre | Cómo se detecta | Cabecera |
+|---|---|---|
+| Cualquiera | `TRUSTED_IP_HEADER` configurada | la que diga la variable |
+| Netlify | global `Netlify` o `SITE_ID` y `SITE_NAME` | `x-nf-client-connection-ip` |
+| Vercel | `VERCEL=1` | `x-real-ip` (si falta, `x-vercel-forwarded-for`) |
+| Local o servidor propio | nada de lo anterior | `x-real-ip`; si falta, el último valor de `x-forwarded-for` |
+
+- **Netlify:** pisa `x-nf-client-connection-ip`; en cambio `x-real-ip` y el primer valor de `x-forwarded-for` llegan tal cual los manda el cliente, y el último valor de `x-forwarded-for` es el borde de Netlify. En las funciones no existe `NETLIFY` (solo en el build), por eso se detecta con el global `Netlify` o con `SITE_ID` y `SITE_NAME`, que Netlify expone en tiempo de ejecución. Fuentes: [variables en funciones](https://docs.netlify.com/build/functions/environment-variables/), [foro de Netlify sobre la cabecera](https://answers.netlify.com/t/is-the-client-ip-header-going-to-be-supported-long-term/11203), [foro sobre detectar Netlify en ejecución](https://answers.netlify.com/t/best-way-to-detect-if-app-is-running-on-netlify-at-runtime/154870) y una [prueba con cabeceras inventadas en Netlify](https://github.com/andersthemagi/reliquary/issues/221) (octubre de 2026). Netlify no documenta la cabecera en su sitio de docs: si cambia, fijá la variable.
+- **Vercel:** pisa `x-forwarded-for` "para evitar IPs falsas" y `x-real-ip` es idéntica ([cabeceras de Vercel](https://vercel.com/docs/headers/request-headers)). `VERCEL=1` existe en el build y en ejecución ([variables de sistema](https://vercel.com/docs/environment-variables/system-environment-variables)) si está activado "Enable access to System Environment Variables" (viene activado).
+- **Servidor propio: `TRUSTED_IP_HEADER` es obligatoria.** Poné la cabecera que tu proxy **pisa** con la IP de la conexión y no expongas `next start` directo a internet. Con nginx: `proxy_set_header X-Real-IP $remote_addr;` y `TRUSTED_IP_HEADER=x-real-ip`. Detrás de Cloudflare: `cf-connecting-ip`.
+- En producción conviene fijarla igual (`x-nf-client-connection-ip` en Netlify, `x-real-ip` en Vercel): si algún día cambia la detección, la variable manda.
+
+La IP se valida como IPv4 o IPv6 (máximo 64 caracteres; se aceptan puerto y corchetes, `::ffff:a.b.c.d` cuenta como IPv4). Las IPv6 se cuentan por prefijo /64, porque cada conexión suele tener uno entero. Si no llega una IP válida se usa `desconocida` (todos esos pedidos comparten un cupo) y queda un aviso en el log: `[seguridad] no llegó la IP del cliente…`. En local (`next dev`) es normal.
+
+### Límite compartido en la base (`RATE_LIMIT_SECRET`)
+
+`checkRateLimit()` (`lib/security/rate-limit.ts`) guarda los cupos en la tabla `RateLimitBucket` con ventana fija y una sola sentencia atómica (`INSERT … ON CONFLICT DO UPDATE … RETURNING`): dos pedidos simultáneos no pueden pasar juntos el límite y el cupo vale para todas las instancias. La clave es `<alcance>:<HMAC-SHA256 de la IP>` firmada con `RATE_LIMIT_SECRET`: en la base no queda ninguna IP.
+
+- Generá el secreto con `openssl rand -base64 32` (mínimo 32 caracteres). Cambiarlo solo reinicia los contadores.
+- Sin `DATABASE_URL` o sin `RATE_LIMIT_SECRET`, o si la base falla, se usa el límite en memoria (por instancia) y queda el aviso `[limites] la base no respondió…`, sin la IP.
+- La tabla es nueva: aplicá el esquema en la base antes de publicar (por ejemplo `npx prisma db push` con `DIRECT_URL`).
+- La sincronización programada borra los cupos vencidos (`rateLimitsPurged` en su respuesta).
+- Para destrabar a alguien antes de tiempo: `DELETE FROM "RateLimitBucket" WHERE "key" LIKE 'order-hour:%';` (o el alcance que corresponda). No se puede buscar una IP: la clave está firmada.
+
+### Límites elegidos
+
+| Qué | Límite | Dónde se cuenta | Por qué |
+|---|---|---|---|
+| `POST /api/checkout` | 10 por minuto y 30 por hora por IP | base | Una compra lleva 1 a 3 intentos (si cambia el stock se corrige y se reintenta); frena ráfagas sin molestar. |
+| Pedidos creados | 5 por hora por IP | base | Cada pedido aparta stock 30 minutos (más 10 de margen); 5 por hora sobra para un local de barrio. |
+| Pedidos impagos | 2 por teléfono a la vez | consulta a `Order` | Un pago pendiente y un reintento. Los pagados, vencidos o cancelados no cuentan. El teléfono se compara por dígitos y los últimos 10, así `+54 9 379…`, `0379…` y `379…` son el mismo. |
+| `POST /api/cart/quote` | 60 por minuto por IP | memoria | No aparta stock y se llama en cada cambio del carrito: una escritura en la base por cotización no se justifica. |
+| Webhook de Mercado Pago, revalidación, sincronización | 120, 30 y 10 por minuto | memoria | Ya exigen firma o token. |
+
+Los de pedidos responden 429 con `Retry-After` y un mensaje en voseo ("Ya tenés pedidos esperando el pago…", "Recibimos muchos pedidos desde tu conexión…"). Se ajustan en `CHECKOUT_LIMITS` (`app/api/checkout/route.ts`) y en `MAX_PENDING_ORDERS_PER_PHONE` y `MAX_ORDERS_PER_IP_PER_HOUR` (`lib/orders/create.ts`). Ojo con las conexiones móviles: varias personas pueden salir por la misma IP (CGNAT); si aparecen rechazos legítimos, subí el de 5 por hora antes que los demás.
+
+### Pedidos desde otros sitios (CSRF)
+
+- `readJson()` exige `Content-Type: application/json` y responde 415 si no: otro sitio solo puede mandar ese tipo con una consulta previa de CORS que nunca aprobamos. El webhook de Mercado Pago, firmado y de servidor a servidor, queda exento.
+- `/api/checkout` responde 403 si `Sec-Fetch-Site` no es `same-origin` (o `none`) y, en navegadores viejos sin esa cabecera, si `Origin` no coincide con el host.
+- El cuerpo se corta al pasar los 16 KB mientras se lee (413), aunque no venga `Content-Length`.
+
+### Content-Security-Policy y cabeceras
+
+Están en `next.config.ts`:
+
+| Ruta | CSP | Otras |
+|---|---|---|
+| Todo menos `/studio` y `/admin` | tienda: `script-src 'self' 'unsafe-inline'`, imágenes propias y de `cdn.sanity.io`, `connect-src 'self'`, `frame-ancestors 'self'` | `X-Frame-Options: SAMEORIGIN` |
+| `/admin/*` | la de la tienda con `frame-ancestors 'none'` | `X-Frame-Options: DENY`, `no-store`, `noindex` |
+| `/studio/*` | la de Sanity Studio (abajo) | `X-Frame-Options: SAMEORIGIN` |
+| Todas | — | `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`; en producción con https, `Strict-Transport-Security: max-age=31536000; includeSubDomains` |
+
+**Por qué sin nonces.** Una CSP con nonce obliga a renderizar cada página en cada visita (el nonce cambia por pedido): el catálogo dejaría de ser estático y de servirse desde el CDN, con más demora y más costo. Se eligió la política compatible con páginas estáticas: `'unsafe-inline'` en scripts y estilos (Next mete scripts en línea), pero ningún script de otro dominio, sin `object`, `base-uri` y `form-action` propios y sin que otro sitio embeba la tienda. `'unsafe-eval'` solo en desarrollo. Si algún día hace falta una CSP estricta, las opciones son nonces con `proxy.ts` (todo dinámico) o el SRI experimental de Next.
+
+**HSTS y `upgrade-insecure-requests`** se mandan en el build de producción solo si `NEXT_PUBLIC_SITE_URL` empieza con `https://` (la misma variable que necesita Mercado Pago); si no, no se mandan, porque en un `next start` local por http la página no cargaría. Como se decide al compilar, cambiar la variable pide un build nuevo. Sin `preload` hasta tener el dominio definitivo. Netlify ya manda su propia HSTS en `*.netlify.app`.
+
+**Sanity Studio (`/studio`)** necesita, según los [requisitos de red de Sanity](https://www.sanity.io/docs/studio/system-requirements): `connect-src https://*.sanity.io wss://*.sanity.io https://sanity-cdn.com https://*.sanity-cdn.com`, `script-src … https://core.sanity-cdn.com` (el "bridge" que carga next-sanity), `font-src https://studio-static.sanity.io`, `img-src https:` (avatares de Google o GitHub), `media-src` de `cdn.sanity.io` y `m.sanity-cdn.com`, `frame-src https://*.sanity.io` y `worker-src blob:`. Un plugin nuevo que use otro dominio se agrega solo a esa política. Para abrir el Studio dentro del panel de sanity.io (Dashboard) habría que sumar `https://www.sanity.io` a su `frame-ancestors`.
+
+**Sumar un servicio externo** (analítica, mapas, chat):
+
+1. Mirá qué carga: scripts (`script-src`), pedidos `fetch` o beacons (`connect-src`), píxeles (`img-src`), iframes (`frame-src`).
+2. Agregá solo esos dominios a la política `site` de `next.config.ts`. Ejemplo para Google Analytics 4 (según la guía de CSP de Google): `script-src https://*.googletagmanager.com`, `img-src https://*.google-analytics.com https://*.googletagmanager.com` y `connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com`. Vercel Web Analytics, en producción, se sirve desde el mismo dominio (`/_vercel/insights`) y no necesita cambios.
+3. Probalo en una vista previa con la consola del navegador abierta: cada bloqueo aparece como `Refused to load…` o `Refused to connect…` con la directiva que falta.
+
+En las vistas previas, la barra de Vercel (`vercel.live`) o el panel de Netlify quedan bloqueados por la CSP; no afecta al sitio.
