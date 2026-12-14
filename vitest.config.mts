@@ -12,5 +12,8 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
+    // Las pruebas de integración comparten la misma base y la vacían al
+    // empezar cada caso: los archivos corren de a uno para no pisarse.
+    fileParallelism: false,
   },
 });
