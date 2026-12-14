@@ -42,3 +42,67 @@ describe("datos del vendedor", () => {
     expect(parsed.legalAddress).toBeNull();
   });
 });
+
+describe("pedido de arrepentimiento", async () => {
+  const { revocationRequestSchema } = await import("@/lib/revocation/schema");
+  const base = { name: "Ana Pérez", contact: "379 401-0000" };
+
+  it("acepta un pedido mínimo, sin número de pedido ni comentario", () => {
+    expect(revocationRequestSchema.parse(base)).toEqual({ name: "Ana Pérez", contact: "3794010000" });
+  });
+
+  it.each([["125"], ["#125"], ["N.º 125"], ["Nº125"], ["Pedido N.º 125"], ["nro. 125"], [125]])(
+    "entiende el número de pedido %o",
+    (orderNumber) => {
+      expect(revocationRequestSchema.parse({ ...base, orderNumber }).orderNumber).toBe(125);
+    },
+  );
+
+  it("un número de pedido vacío es lo mismo que no ponerlo", () => {
+    expect(revocationRequestSchema.parse({ ...base, orderNumber: "  " }).orderNumber).toBeUndefined();
+  });
+
+  it.each([["abc"], ["0"], ["-3"], ["12.5"], [12.5], ["99999999999"], ["2147483648"]])(
+    "rechaza el número de pedido %o",
+    (orderNumber) => {
+      expect(revocationRequestSchema.safeParse({ ...base, orderNumber }).success).toBe(false);
+    },
+  );
+
+  it("acepta un correo como contacto", () => {
+    expect(revocationRequestSchema.parse({ ...base, contact: " ana@example.com " }).contact).toBe("ana@example.com");
+  });
+
+  it.each([["llamame"], ["123"], ["ana@"], [""]])("rechaza el contacto %o", (contact) => {
+    expect(revocationRequestSchema.safeParse({ ...base, contact }).success).toBe(false);
+  });
+
+  it("pide nombre y limita el comentario", () => {
+    expect(revocationRequestSchema.safeParse({ ...base, name: " " }).success).toBe(false);
+    expect(revocationRequestSchema.safeParse({ ...base, message: "x".repeat(501) }).success).toBe(false);
+  });
+
+  it("ignora campos de más", () => {
+    expect(revocationRequestSchema.parse({ ...base, status: "RESUELTA", code: "ARR-22222" })).not.toHaveProperty("status");
+  });
+});
+
+describe("código de arrepentimiento", async () => {
+  const { CODE_ALPHABET, CODE_PATTERN, generateRevocationCode } = await import("@/lib/revocation/code");
+
+  it("tiene el formato ARR- y cinco caracteres", () => {
+    for (let i = 0; i < 500; i++) expect(generateRevocationCode()).toMatch(CODE_PATTERN);
+  });
+
+  it("no usa caracteres que se confunden al dictarlos", () => {
+    expect(CODE_ALPHABET).not.toMatch(/[01OIL]/);
+    expect(new Set(CODE_ALPHABET).size).toBe(CODE_ALPHABET.length);
+  });
+
+  it("arma el código con el azar que recibe y no se repite en la práctica", () => {
+    const sequence = [0, 1, 2, 3, CODE_ALPHABET.length - 1];
+    expect(generateRevocationCode(() => sequence.shift()!)).toBe("ARR-2345Z");
+    const codes = new Set(Array.from({ length: 200 }, () => generateRevocationCode()));
+    expect(codes.size).toBeGreaterThanOrEqual(199);
+  });
+});

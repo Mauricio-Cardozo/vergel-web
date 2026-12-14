@@ -119,3 +119,27 @@ model SyncLog {
   @@index([createdAt])
   @@index([status, createdAt])
 }
+
+enum RevocationStatus {
+  NUEVA
+  RESUELTA
+}
+
+// Pedidos hechos con el "Botón de arrepentimiento" (Disposición SSDCyLC 954/2025).
+// El código se muestra al instante y sirve para seguir el trámite. El número de
+// pedido es el que escribió la persona: no se valida contra los pedidos para no
+// revelar cuáles existen (puede ser una compra por WhatsApp, sin número).
+model RevocationRequest {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  orderNumber Int?
+  name        String
+  // Teléfono o correo, el que haya dejado la persona.
+  contact     String
+  message     String?
+  status      RevocationStatus @default(NUEVA)
+  createdAt   DateTime         @default(now())
+  resolvedAt  DateTime?
+
+  @@index([status, createdAt])
+}
