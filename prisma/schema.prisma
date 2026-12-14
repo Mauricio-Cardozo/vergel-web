@@ -117,3 +117,67 @@ model SyncLog {
   @@index([createdAt])
   @@index([status, createdAt])
 }
+
+// Precio y stock que carga el local (panel o CSV) mientras el sistema de
+// gestión no tenga API. Es la fuente de verdad con ERP_MODE=manual.
+model ManualProduct {
+  sku       String   @id
+  name      String
+  price     Decimal  @db.Decimal(12, 2)
+  // Precio anterior, tachado en la web. Null: sin oferta.
+  listPrice Decimal? @db.Decimal(12, 2)
+  // Decimal para poder vender a granel (kilos).
+  stock     Decimal  @db.Decimal(12, 3)
+  unit      String   @default("unidad")
+  // false: queda guardado, pero no se vende en la web.
+  active    Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+  updatedBy String
+}
+
+// Historial de cambios de cada producto manual. Se escribe en la misma
+// transacción que el cambio. Sin relación con ManualProduct: el historial no
+// se borra aunque cambie el producto.
+model ProductChange {
+  id        String   @id @default(cuid())
+  sku       String
+  // price | listPrice | stock | active | name | unit
+  field     String
+  oldValue  String?
+  newValue  String?
+  // panel | csv | venta-web
+  source    String
+  actor     String
+  // Pedido (venta-web) o lote de importación (csv) que originó el cambio.
+  reference String?
+  // Aclaración, por ejemplo cuando una venta dejó el stock en 0.
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([sku, createdAt])
+  @@index([createdAt])
+}
+
+// Ventas web ya descontadas del stock manual: con esta fila, reintentar la
+// misma venta no descuenta dos veces.
+model ManualSale {
+  orderId   String   @id
+  createdAt DateTime @default(now())
+}
+
+// Importación de CSV en dos pasos: la vista previa guarda el lote y "Aplicar
+// cambios" lo aplica una sola vez, antes de que venza.
+model ImportBatch {
+  id        String    @id @default(cuid())
+  createdBy String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  appliedAt DateTime?
+  appliedBy String?
+  fileName  String
+  // Lo que se aplica (validado) y lo que se mostró en la vista previa.
+  payload   Json
+  summary   Json
+
+  @@index([createdAt])
+}
