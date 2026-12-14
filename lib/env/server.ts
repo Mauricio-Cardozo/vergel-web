@@ -7,6 +7,9 @@ import { z } from "zod";
 
 const optional = z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).optional());
 
+// Sin valor (o vacío) toma el default; se aceptan mayúsculas y espacios de más.
+const lowercase = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase() || undefined : v);
+
 const schema = z.object({
   SANITY_API_READ_TOKEN: optional,
   SANITY_REVALIDATE_SECRET: optional,
@@ -17,6 +20,9 @@ const schema = z.object({
   INTERNAL_API_TOKEN: optional,
   ERP_API_URL: optional,
   ERP_API_KEY: optional,
+  // De dónde salen precio y stock: "fake" (datos simulados, sirve sin base) o
+  // "manual" (lo que carga el local en /admin/productos). Producción: "manual".
+  ERP_MODE: z.preprocess(lowercase, z.enum(["fake", "manual"]).default("fake")),
   // Panel /admin: contraseña de al menos 12 caracteres y secreto para firmar la sesión.
   ADMIN_PASSWORD: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(12).optional()),
   ADMIN_SESSION_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32).optional()),

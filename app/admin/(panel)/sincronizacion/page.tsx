@@ -13,6 +13,7 @@ const OPERATIONS: Record<string, string> = {
   "payment-mismatch": "Importe no coincide",
   "late-payment": "Pago fuera de término",
   "payment-reversed": "Devolución o contracargo",
+  "sale-shortfall": "Venta con más de lo cargado",
 };
 
 const filterSchema = z.object({ solo: z.literal("errores").optional().catch(undefined) });
