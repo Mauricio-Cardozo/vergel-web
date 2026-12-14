@@ -73,6 +73,10 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <Link href="/admin/productos/importar" className="btn-secondary">
           Importar CSV
         </Link>
+        {/* Descarga: <a> común para que no lo intercepte el router. */}
+        <a href="/admin/productos/exportar" download className="btn-secondary">
+          Exportar CSV
+        </a>
       </div>
       <p className="mt-2 max-w-3xl text-ink-soft">
         Mientras el sistema de gestión no tenga API, la tienda vende con estos precios y este stock. Disponible es el
