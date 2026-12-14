@@ -1,0 +1,25 @@
+# Avisos automáticos de actualizaciones: abre PRs contra develop cuando una
+# dependencia publica una versión nueva (incluidos los arreglos de seguridad).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    # Espera unos días antes de proponer una versión recién publicada: si
+    # alguien sube una versión maliciosa, suele detectarse en ese lapso.
+    cooldown:
+      default-days: 7
+    groups:
+      menores:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7

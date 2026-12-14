@@ -42,10 +42,11 @@ Copiamos lo que nos funcionó en el Jira de PAIPPA:
 | E3 | Identidad visual de Vergel | @mauricio | En curso |
 | E4 | Contenido en Sanity | @ambos | En curso |
 | E5 | Datos, stock y capa del sistema de gestión | @mauricio | En curso |
-| E6 | Carrito y pago con Mercado Pago | @mauricio | Por hacer |
-| E7 | Panel /admin | @mauricio | Por hacer |
-| E8 | Calidad: seguridad, accesibilidad, rendimiento y pruebas | @ambos | Por hacer |
+| E6 | Carrito y pago con Mercado Pago | @mauricio | Listo |
+| E7 | Panel /admin | @mauricio | Listo |
+| E8 | Calidad: seguridad, accesibilidad, rendimiento y pruebas | @ambos | En curso |
 | E9 | Despliegue, documentación y entrega | @ambos | Por hacer |
+| E10 | Lanzamiento con Vergel: carga manual, envíos, legales y auditoría | @ambos | En curso |
 | — | Migración de sistema de gestión (VER-41 a VER-43) | @ambos | En curso |
 
 ---
@@ -276,13 +277,15 @@ El sistema de gestión se cambia (ver al final). La capa de abajo aísla a la we
 
 ## E8 · Calidad: seguridad, accesibilidad, rendimiento y pruebas
 
-### VER-34 · Pruebas de seguridad (Tarea) — @mauricio — Por hacer
-- [ ] Ningún secreto en el bundle del cliente (revisar `.next/static`).
-- [ ] Manipular el precio desde el navegador no cambia el total cobrado.
-- [ ] Webhook con firma falsa o repetida: rechazado o ignorado.
-- [ ] Endpoints internos sin token: 401. Con demasiados pedidos: 429.
-- [ ] XSS en los campos del formulario y en el contenido de Sanity.
-- [ ] Logs sin datos personales.
+### VER-34 · Pruebas de seguridad (Tarea) — @mauricio — En curso
+Detalle y resultados en `docs/AUDITORIA.md`.
+- [x] Ningún secreto en el bundle del cliente (revisar `.next/static`).
+- [x] Manipular el precio desde el navegador no cambia el total cobrado.
+- [x] Webhook con firma falsa o repetida: rechazado o ignorado.
+- [x] Endpoints internos sin token: 401. Con demasiados pedidos: 429 (ya no se esquiva con una IP inventada).
+- [x] XSS en los campos del formulario y en el contenido de Sanity.
+- [x] Logs sin datos personales.
+- [ ] Repetir el sondeo y ZAP contra el hosting definitivo.
 
 ### VER-35 · Pruebas automáticas (Tarea) — @mauricio — En curso
 - [x] Unitarias: validaciones zod, sistema simulado, token interno y límite de pedidos.
@@ -316,6 +319,52 @@ El sistema de gestión se cambia (ver al final). La capa de abajo aísla a la we
 ### VER-40 · Release v1.0.0 (Tarea) — @mauricio — Por hacer
 - [ ] `release/1.0.0` → `master` con tag `v1.0.0`, y merge de vuelta a `develop`.
 - [ ] Capacitación al personal (@gusty).
+
+---
+
+## E10 · Lanzamiento con Vergel: carga manual, envíos, legales y auditoría
+
+Objetivo: que Vergel pueda vender con Mercado Pago antes de tener un sistema de gestión con API. Mientras tanto, el precio y el stock se cargan a mano o desde la lista que exporta POSBerry.
+
+### VER-44 · Límite de pedidos que no se esquiva (Tarea) — @mauricio — En curso
+- [ ] La IP sale de la cabecera de la plataforma, no de la que manda el navegador.
+- [ ] Contador compartido en la base para la compra y el login.
+- [ ] Tope de pedidos sin pagar por teléfono y por IP, para que un bot no acapare el stock.
+- [ ] La API rechaza pedidos armados desde otro sitio.
+
+### VER-45 · CSP y cabeceras de seguridad (Tarea) — @mauricio — En curso
+- [ ] Content-Security-Policy para la tienda y el panel; política aparte para `/studio`.
+
+### VER-46 · Usuarios del panel y registro de cambios (Historia) — @mauricio — En curso
+- [ ] Un usuario por persona, con contraseña cifrada y rol (dueño o personal).
+- [ ] Sesiones en la base: cerrar sesión las anula de verdad.
+- [ ] Registro de quién hizo qué.
+
+### VER-47 · Precio y stock a mano, importar y exportar CSV (Historia) — @mauricio — En curso
+- [ ] Página "Precios y stock" con historial por producto.
+- [ ] Importar el CSV de POSBerry con vista previa antes de aplicar.
+- [ ] Exportar productos y pedidos a CSV para Excel.
+
+### VER-48 · Envíos solo en Corrientes Capital (Historia) — @mauricio — En curso
+- [ ] Confirmación obligatoria y lista de barrios editable en Sanity; validado en el servidor.
+
+### VER-49 · Páginas legales y botón de arrepentimiento (Historia) — @mauricio — En curso
+- [ ] Privacidad, términos y botón de arrepentimiento con código de solicitud.
+- [ ] Datos del vendedor (razón social, CUIT, domicilio) cargados por Vergel (@gusty).
+- [ ] Revisión de un profesional antes de publicar.
+
+### VER-50 · Auditoría previa al lanzamiento (Tarea) — @mauricio — En curso
+- [ ] `docs/AUDITORIA.md` con cada prueba, prioridad, procedimiento, resultado y estado.
+- [ ] Repetirla contra el hosting definitivo.
+
+### VER-51 · Base segura en Supabase (Tarea) — @gusty — Por hacer
+- [ ] Apagar la Data API o activar RLS en todas las tablas (ver B6 en `docs/AUDITORIA.md`).
+- [ ] Usuario de la app sin permisos de administración.
+- [ ] Copias de seguridad diarias y una restauración probada.
+
+### VER-52 · Hosting definitivo y costo mensual (Tarea) — @gusty — Por hacer
+- [ ] Elegir dónde se aloja: el plan gratis de Vercel no admite uso comercial, y la base gratis de Supabase se pausa tras una semana sin uso.
+- [ ] Sumar el costo mensual al mantenimiento que se le cobra a Vergel.
 
 ---
 
@@ -362,8 +411,8 @@ Actualizado: POSBerry no tiene API pública y no dio acceso ni a los dueños ni 
 |---|---|---|
 | Sistema de gestión nuevo | Dux, Contabilium, SpomBridge, Odoo, bcnsoft (ver VER-41) | Los dos, con la dietética |
 | Venta a granel | Si la hay, las cantidades van en `Decimal` | Respuesta de la dietética |
-| Login del /admin | Token simple o usuarios con roles | @mauricio |
-| Sábados | Horario a confirmar | Dietética |
+| Login del /admin | Decidido: usuarios con roles (dueño y personal), sesiones en la base | @mauricio |
+| Sábados | Parece que cierra; confirmar | Dietética |
 
 ## Tablero por sprint (propuesta)
 
